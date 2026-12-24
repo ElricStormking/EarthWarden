@@ -142,3 +142,70 @@ Math.random=random37
 assert.equal(visited.size,3)
 assert.equal(end,'三波測試完成')
 console.log('Three-wave live-fire run OK')
+
+// Standing aim leads the legs. Cross the limit in both directions and
+// verify world-space foot orientation, recentering, and uninterrupted aim.
+const moveMouse=(dx,dy=0,clientX=640)=>onmousemove({
+ target:renderer.domElement,movementX:dx,movementY:dy,clientX
+})
+const nearAngle=(a,b)=>assert(Math.abs(a-b)<1e-6)
+for(const sign of [-1,1]){
+ startDrill(2)
+ document.pointerLockElement=null
+ const facing=yaw
+ moveMouse(-sign*119*Math.PI/180/.002);tick(1/60)
+ nearAngle(feetYaw,facing)
+ nearAngle(player.group.rotation.y+legFrame.rotation.y,facing+Math.PI)
+ nearAngle(player.hips.rotation.y,legFrame.rotation.y)
+ moveMouse(-sign*2*Math.PI/180/.002);tick(1/60)
+ assert(followingAim&&sign*(feetYaw-facing)>0)
+ nearAngle(yaw,facing+sign*121*Math.PI/180)
+ moveMouse(-sign*59*Math.PI/180/.002);tick(1/60)
+ assert(Math.abs(legFrame.rotation.y)<=waistLimit)
+ simulate(.55)
+ nearAngle(feetYaw,facing+sign*Math.PI)
+ nearAngle(legFrame.rotation.y,0)
+ assert(!followingAim)
+ const edge=sign>0?0:innerWidth-1
+ moveMouse(-sign,0,edge)
+ const start=yaw
+ for(let i=0;i<120;i++){panAtEdge(1/60);tick(1/60)}
+ nearAngle(yaw,start+sign*2*Math.PI)
+ assert(followingAim)
+ for(let i=0;i<75;i++){panAtEdge(1/60);tick(1/60)}
+ nearAngle(feetYaw,yaw)
+ moveMouse(sign,0,edge+sign)
+ assert.equal(edgePan,0)
+ moveMouse(-sign,0,edge);onkeydown(ctrl34);assert.equal(edgePan,0);onkeyup(ctrl34)
+ moveMouse(-sign,0,edge);onblur();assert.equal(edgePan,0)
+ moveMouse(-sign,0,edge);$('pause').click();assert.equal(edgePan,0);$('pause').click()
+ document.pointerLockElement=renderer.domElement
+ moveMouse(-sign,0,edge);assert.equal(edgePan,0)
+ document.pointerLockElement=null
+}
+console.log('Waist follow and continuous free-mouse turn OK')
+
+// Reproduce a rear gunship intercept without pointer lock or moving the mech.
+startDrill(2);onkeydown({key:'1'});fp=true
+simulate(4.6)
+const rear=drill.foes.find(b=>b.role==='gunship')
+const rearAngle=angle16(rear.x-player.x,rear.z-player.z)
+assert(Math.abs(rearAngle)>waistLimit)
+const side37=Math.sign(rearAngle)
+moveMouse(side37*35,0,side37>0?innerWidth-1:0)
+for(let i=0;i<60&&Math.abs(angle16(rear.x-player.x,rear.z-player.z))>.06;i++){
+ panAtEdge(1/60);tick(1/60)
+}
+moveMouse(-side37)
+assert(Math.abs(angle16(rear.x-player.x,rear.z-player.z))<.07)
+const aimPitch=Math.atan2(rear.y+rear.height/2-8.5,dist(player,rear))
+moveMouse(angle16(rear.x-player.x,rear.z-player.z)/.002,(pitch-aimPitch)/.002)
+simulate(.55);nearAngle(feetYaw,yaw)
+const randBefore=Math.random
+try{
+ Math.random=()=>0
+ hold17();simulate(.55);onmouseup({button:0})
+}finally{Math.random=randBefore}
+assert.equal(rear.hp,0)
+assert.equal(player.x,355);assert.equal(player.z,61)
+console.log('Rear gunship intercept OK')

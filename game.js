@@ -93,7 +93,7 @@ function robot(u){
  mesh(0,-2.4,.86,1,.9,.18,c,box,q)
  mesh(i*1.9,6.7,0,1.2,1.7,2.5,c,box,p);mesh(i*2,5.4,.6,.85,1.5,1.6,d,box,p)
  mesh(i*1.12,6,-1.6,1,3,1,d,box,p);mesh(i*1.12,7.55,-1.6,.7,.1,.65,steel,box,p)}
- mesh(0,4.3,0,2.9,1.3,2,d,box,p);mesh(0,6.2,0,3,2.6,2.5,steel,box,p);mesh(0,6.6,1.34,2.6,1.4,.48,c,box,p)
+ u.hips=mesh(0,4.3,0,2.9,1.3,2,d,box,p);mesh(0,6.2,0,3,2.6,2.5,steel,box,p);mesh(0,6.6,1.34,2.6,1.4,.48,c,box,p)
  mesh(0,8.25,.3,1.6,1.5,1.6,d,box,p);mesh(0,8.4,1.16,1.3,.34,.16,0xffd762,box,p)
  u.gun=mesh(1.64,6,2.7,.74,.8,4.3,d,box,p)
 }
@@ -114,7 +114,7 @@ let result='',until=0
 function feedback(){
  let d=Math.round(dist(player,aim)),cd=Math.max(0,player.cd)
  $('moves').hidden=view!==2;$('moves').textContent=moveText(); $('hud').hidden=view!==2
- $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?'重砲':'輕砲 '+ammo17+'/15')+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>320?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
+ $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':edgePan?'邊緣轉向 · 移回停止':'自由滑鼠')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?'重砲':'輕砲 '+ammo17+'/15')+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>320?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
  $('hud').style.borderImage='linear-gradient(to right,#61ffd1 '+(Math.max(0,100-100*cd/(heavy?3:ammo17?gap17:reload17)))+'%,#425969 0) 1'
  $('dot').style.color=time<until&&result.startsWith('命中')?'#ff9260':cd>0?'#ffd283':'#73ffce'
 }
@@ -294,6 +294,34 @@ function pulse(t,peak,end){
 const Vec=T.Vector3,upAxis=new Vec(0,1,0),velocity=new Vec(),rig10=new T.Group()
 player.group.add(rig10)
 for(let child of [...player.group.children])if(child!==rig10&&!player.legs.includes(child))rig10.add(child)
+// The root follows the reticle. Counter-rotate the leg frame until the feet
+// need to turn, leaving the camera, gun, shield and recoil in aiming space.
+const legFrame=new T.Group(),waistLimit=2*Math.PI/3,turnSpeed=Math.PI*4/3
+player.group.add(legFrame)
+legFrame.add(...player.legs)
+let feetYaw=yaw,lastAimYaw=yaw,followingAim=false,edgePan=0
+function centreStance(){
+ feetYaw=lastAimYaw=yaw
+ legFrame.rotation.y=player.hips.rotation.y=edgePan=0
+ followingAim=false
+}
+function turnStance(dt){
+ const twist=yaw-feetYaw
+ if(Math.abs(twist)>waistLimit||boost30||burst||cut23)followingAim=true
+ // Carry any excess from a fast flick directly into the base, never cap aim.
+ let remaining=clamp(twist,-waistLimit,waistLimit)
+ if(followingAim){
+  remaining-=clamp(remaining,-turnSpeed*dt,turnSpeed*dt)
+  if(!remaining&&yaw===lastAimYaw)followingAim=false
+ }
+ lastAimYaw=yaw
+ feetYaw=yaw-remaining
+ legFrame.rotation.y=-remaining
+}
+function panAtEdge(real){
+ if(view===2&&!paused&&!end&&!cursor34&&!replay19&&!document.pointerLockElement)
+  yaw-=edgePan*Math.PI*real
+}
 let fp=false,ads=false,zoom=0,heavy=true,kick=2,firedBig=true,spread=.006,phase10=0
 function armor(i,cos,h){
  const rating=[80,35,42,37,42,37][i]
@@ -391,7 +419,7 @@ function pilotCam(){
  aim.copy(cast(cam.position,cam.getWorldDirection(new Vec()),320,true).p)
 }
 let jump=0,vy=0,duck=0,lean=0,burst=null,recover=0,readySide=0,readyRam=0,taps={}
-function resetMoves(){raised35=false;power30=0;boost30=false;clear23();
+function resetMoves(){centreStance();raised35=false;power30=0;boost30=false;clear23();
  jump=vy=duck=lean=recover=0;burst=null;taps={}
  player.legs.forEach(l=>l.scale.y=1)
 }
@@ -465,6 +493,7 @@ function drive(dt,x,z){
  if(!cut23)maneuver(dt,target);else boost30=false
  power35(dt,raised35?10:boost30||(!empty35&&keys.shift&&!keys.c&&!keys.q&&!keys.e&&mobility26(player)===1&&(x||z)&&!burst&&!cut23)?20:0)
  power30+=((boost30?Math.min(1,velocity.length()/19):0)-power30)*(1-Math.exp(-dt*11))
+ turnStance(dt)
  u.group.rotation.y=yaw+Math.PI
  let speed=velocity.length()
  phase10+=Math.PI*speed*dt/(2.2+.225*speed)
@@ -487,7 +516,7 @@ function drive(dt,x,z){
  u.gun.position.z=2.7-(h?.83:.455)*b;kick+=dt
  weight10+=(Math.min(1,speed/8)-weight10)*(1-Math.exp(-12*dt))
  rig10.position.x-=lean;rig10.position.y-=duck+.10*weight10*(1-.8*zoom)*Math.pow(Math.cos(phase10-.28),4)
- let dir=velocity.clone().normalize().applyAxisAngle(upAxis,-yaw)
+ let dir=velocity.clone().normalize().applyAxisAngle(upAxis,-feetYaw)
  u.legs.forEach((l,j)=>{
  let f=(phase10/Math.PI+j)%2,w=f<=1?.5-f:(f-1)**2*(6-4*(f-1))-(f-1)-.5
  let lift=f<=1?0:Math.sin(Math.PI*f)**2*.46*weight10
@@ -516,7 +545,7 @@ function frameCamera(){renderer.domElement.style.cursor=cursor34?'default':view=
 }
 onresize=()=>renderer.setSize(innerWidth,innerHeight);onresize()
 $('home').onclick=()=>{view=0;tx=400;tz=220;radius=Math.max(632,990*innerHeight/innerWidth);yaw=0;pitch=1.56}
-$('pilot').onclick=()=>{view=2;radius=34;yaw=-Math.PI/2;pitch=0;velocity.set(0,0,0)}
+$('pilot').onclick=()=>{view=2;radius=34;yaw=-Math.PI/2;pitch=0;centreStance();velocity.set(0,0,0)}
 $('focusB').onclick=()=>{view=1;tx=400;tz=95;radius=364;pitch=.91;yaw=-.28}
 $('city').onclick=()=>{view=1;tx=418;tz=340;radius=256;pitch=.74;yaw=-.52}
 $('lab').onclick=setupLab;$('leaves').onclick=()=>{shade=(shade+1)%3;$('leaves').textContent=['空地','單層','雙層'][shade]}
@@ -594,9 +623,27 @@ onkeyup=e=>{
  keys[e.key.toLowerCase()]=false
 }
 onblur=()=>{cursor34=relock34=false;cancelShot();raised35=false;keys={};taps={}}
-onmousemove=e=>{if(cursor34||replay19)return;if(view===2){if(!paused&&!end&&(document.pointerLockElement||e.target===renderer.domElement)){yaw-=e.movementX*.002;pitch=clamp(pitch-e.movementY*.002,-.8,.6)}return}if(drag){yaw-=e.movementX*.007;pitch=clamp(pitch+e.movementY*.006,.18,1.56)}mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);$('dot').style.left=e.clientX+'px';$('dot').style.top=e.clientY+'px'}
+renderer.domElement.onmouseleave=()=>{edgePan=0}
+onmousemove=e=>{
+ if(cursor34||replay19)return
+ if(view===2){
+  const locked=!!document.pointerLockElement
+  if(paused||end||(!locked&&e.target!==renderer.domElement)){edgePan=0;return}
+  yaw-=e.movementX*.002
+  pitch=clamp(pitch-e.movementY*.002,-.8,.6)
+  // Free mouse has finite travel. Keep turning at the screen edge until
+  // the player moves inward, leaves the canvas or releases control.
+  if(locked)edgePan=0
+  else if(e.movementX){
+   const side=Math.sign(e.movementX)
+   const gap=side<0?e.clientX:innerWidth-1-e.clientX
+   edgePan=Number.isFinite(gap)?side*clamp(1-gap/24,0,1):0
+  }
+  return
+ }
+ if(drag){yaw-=e.movementX*.007;pitch=clamp(pitch+e.movementY*.006,.18,1.56)}mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);$('dot').style.left=e.clientX+'px';$('dot').style.top=e.clientY+'px'}
 let tap=false
-function cancelShot(){queue23=0;tap=fire=ads=false;drag=null}
+function cancelShot(){edgePan=0;queue23=0;tap=fire=ads=false;drag=null}
 renderer.domElement.onmousedown=e=>{
  if(cursor34)return
  if(relock34&&view===2&&!document.pointerLockElement&&!paused&&!end&&!replay19){resume34();relock34=false;return}
@@ -610,6 +657,7 @@ renderer.domElement.onmousedown=e=>{
 }
 onmouseup=e=>{if(e.button===2)ads=false;if(e.button===0)fire=false;drag=null}
 document.onpointerlockchange=()=>{
+ edgePan=0
  if(!document.pointerLockElement)cancelShot()
  else if(cursor34)document.exitPointerLock()
  else relock34=false
@@ -630,7 +678,7 @@ for(let a of batches.values())if(a.length>2){
  g.castShadow=g.receiveShadow=true;scene.add(g)
 }
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
-let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
+let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);panAtEdge(real);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
 $('stats').textContent='時間 '+Math.floor(time)+'s　基地 '+units.filter(u=>u.type==='hq').map(u=>u.hp).join(' / ')+'　機甲 '+player.hp+'　'+label17()+'　小兵命中 北 / 中 / 南 '+shots.join(' / ')+'　藍方近 1.3 秒開火人數 '+[0,1,2].map(l=>units.filter(u=>!u.t&&u.lane===l&&time-u.lastShot<1.3).length).join(' / ')+'　改道 '+rerouted+'　'+end
 $('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();renderer.render(scene,cam);display14();if(drill)drawDrill();requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
@@ -1033,7 +1081,7 @@ function pose27(u,dt){
  const roll=(u.parts[2]? -1:1)*.23*Math.min(1,h/1.95)*(1-prone)
  for(let [m,p] of u.rest27){
   if(m===u.gun){m.position.y=p.y-h;continue}
-  m.rotation.set(pitch,0,roll)
+  m.rotation.set(pitch,u===player&&m===u.hips?legFrame.rotation.y:0,roll)
   m.position.copy(p).sub(center27).applyEuler(m.rotation).add(center27)
   m.position.y-=h
   if(m.userData.zone%2===1&&m.userData.zone>=3&&p.z>=0){
