@@ -39,7 +39,7 @@ function canSee(a,b){
  if(onRay(a,b,f))range*=f.group?.26:.45}
  return d<Math.max(18,range)
 }
-function setupLab(active=false){stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
+function setupLab(active=false){clearFront();stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
  for(let s of shells){scene.remove(s.line);s.line.geometry.dispose()}shells=[];velocity.set(0,0,0);kick=2;spread=.006;until=0;zoom=phase10=weight10=0;fp=ads=false;lab=true;end='';fast=1;paused=false;keys={};brain={};fire=false
  for(let u of units)if(u!==player&&u!==rival)u.group.visible=u.type!=='bot'
  Object.assign(player,{x:354,z:61,cd:0,exposed:0,hp:900});Object.assign(rival,{x:444,z:61,cd:0,hp:900,exposed:0})
@@ -191,10 +191,12 @@ function onRay(a,b,f){let dx=b.x-a.x,dz=b.z-a.z,t=((f.x-a.x)*dx+(f.z-a.z)*dz)/(d
 
 let routes=[nav.north,nav.ford,V.nav.before.infantry.ford,nav.mid,nav.south,nav.detour].map((o,i)=>path(o.path,[0x74ff70,0xffc041,0xff70ce,0x86f7be,0x86f7be,0xffb973][i],30))
 routes.forEach(l=>l.visible=false)
-const rev=new Map();function reverse(a){if(!rev.has(a))rev.set(a,a.slice().reverse());return rev.get(a)}function wave(){for(let t of [0,1])for(let l=0;l<3;l++){let a=nav[[$('mode').selectedIndex?'ford':'north','mid',broken?'detour':'south'][l]].path;if(t)a=reverse(a);let u=unit(...a[0],t,'bot',l,a);mesh(0,1,0,1.2,2,1.2,teams[t],box,u.group);mesh(0,2.1,0,.8,.65,.8,0x30363b,box,u.group);mesh(0,2.7,0,2.1,.24,2.1,teams[t],box,u.group);u.tag=seq++;u.squad=Math.floor(u.tag/18)*6+t*3+l;u.slot=[0,-1,1][Math.floor(u.tag/6)%3];u.detour=broken}}
+const rev=new Map();function reverse(a){if(!rev.has(a))rev.set(a,a.slice().reverse());return rev.get(a)}function wave(){for(let t of [0,1])for(let l=0;l<3;l++){
+ if(t&&reinforce(l,seq)){seq++;continue}
+ let a=nav[[$('mode').selectedIndex?'ford':'north','mid',broken?'detour':'south'][l]].path;if(t)a=reverse(a);let u=unit(...a[0],t,'bot',l,a);mesh(0,1,0,1.2,2,1.2,teams[t],box,u.group);mesh(0,2.1,0,.8,.65,.8,0x30363b,box,u.group);mesh(0,2.7,0,2.1,.24,2.1,teams[t],box,u.group);u.tag=seq++;u.squad=Math.floor(u.tag/18)*6+t*3+l;u.slot=[0,-1,1][Math.floor(u.tag/6)%3];u.detour=broken}}
 function collapse(){if(broken)return;broken=true;bridge.visible=false;renderer.shadowMap.needsUpdate=true;routes[4].visible=false;routes[5].visible=routes[0].visible
-for(let u of units){if(u.z>340&&u.z<380&&u.x>=346&&u.x<=454){u.hp=0;continue}
-if(u.lane!==2||(u.t?u.x<400:u.x>400))continue
+for(let u of units){if(u.air)continue;if(u.z>340&&u.z<380&&u.x>=346&&u.x<=454){u.hp=0;continue}
+if(u.field||u.lane!==2||(u.t?u.x<400:u.x>400))continue
 let a=u.t?reverse(nav.detour.path):nav.detour.path;let index=a.findIndex(p=>p[0]===(u.t?536:211)&&p[1]===(u.t?329:310));let old=u.route.findIndex(p=>p[0]===(u.t?536:211)&&p[1]===(u.t?329:310))
 if(u.i>old){u.route=u.route.slice(old,u.i).reverse().concat(a.slice(index));u.i=0}else u.route=a;rerouted++}
 $('breakB').textContent='石橋中斷'}
@@ -227,7 +229,7 @@ function trooper(u,dt){
  let d=Math.hypot(b.x-u.x,b.z-u.z)
  if(b.route&&d<5)near.push(b)
  if(b.squad===u.squad&&b.route===a&&b.tag<lead.tag)lead=b
- if(b.t===u.t||d-b.r>50||d>=best||b.type==='mech'&&!canSee(u,b)||!clear(u,b,1.6))continue
+ if(b.t===u.t||b.air&&b.y>22||d-b.r>50||d>=best||b.type==='mech'&&!canSee(u,b)||!clear(u,b,1.6))continue
  if(friendly(u,b)){blocked=true;continue}
  best=d;target=b
  }
@@ -259,7 +261,7 @@ function trooper(u,dt){
 function tick(dt){
 if(end)return;time+=dt;if(!lab&&time>=next&&units.length<240){wave();next=time+(seq%18?1.15:10)}
 for(let f of fx)if((f.age-=dt)<=0){scene.remove(f.l);f.l.geometry.dispose()}fx=fx.filter(f=>f.age>0)
-for(let u of units){if(u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
+for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
 if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*dt/(Math.hypot(x,z)||1)
 if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?20:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(legal(u.x+x*s,u.z))u.x+=x*s;if(legal(u.x,u.z+z*s))u.z+=z*s
 let theta=Math.atan2(aim.x-u.x,aim.z-u.z);u.group.rotation.y=theta
@@ -285,7 +287,8 @@ if(u.legs&&!(u===player&&view===2)){u.walk=(u.walk||0)+Math.hypot(ox-u.x,oz-u.z)
 u.group.position.set(u.x,u===player?jump:0,u.z);if(u.legs)pose27(u,dt)}
 if(lab26)shoot27();if(duel)counterFire();fly(dt)
 if(drill){tickDrill(dt);return}
-for(let u of units)if(u.hp<=0){death19(u);if(u===player||u===rival){if(u===rival)brain={};else{resetMoves();velocity.set(0,0,0)};u.x=lab23&&u===rival?Math.min(444,player.x+(armed24?11:9)):lane14?lane14.x+(u.t?85:0):lab?(u.t?444:354):(u.t?713:87);u.z=lane14?lane14.z:lab?61:220;restore26(u);u.hp=u.max;u.cd=3;if(u===player)reset17(3)}else{if(u.type==='hq')end=u.t?'藍方勝利':'紅方勝利';scene.remove(u.group)}}units=units.filter(u=>u.hp>0)}
+if(!lab&&front.enabled)tickEnemies(front,dt)
+for(let u of units)if(u.hp<=0){death19(u);if(u===player||u===rival){if(u===rival)brain={};else{resetMoves();velocity.set(0,0,0)};u.x=lab23&&u===rival?Math.min(444,player.x+(armed24?11:9)):lane14?lane14.x+(u.t?85:0):lab?(u.t?444:354):(u.t?713:87);u.z=lane14?lane14.z:lab?61:220;restore26(u);u.hp=u.max;u.cd=3;if(u===player){reset17(3);front.safeUntil=time+5}}else{if(u.type==='hq')end=u.t?'藍方勝利':'紅方勝利';scene.remove(u.group)}}units=units.filter(u=>u.hp>0)}
 function pulse(t,peak,end){
  if(t<=0||t>=end)return 0
  let u=t<peak?t/peak:(end-t)/(end-peak)
@@ -451,7 +454,7 @@ function maneuver(dt,target){
  result=ramMsg;until=time+1;flashAt(new Vec(x,4,z),2,0xffae44)
  }
  burst.left=0;break}
- if(!legal(x,z)||drill&&!ram&&touchesVehicle(x,z)){burst.left=0;break}
+ if(!legal(x,z)||!ram&&touchesVehicle(x,z)){burst.left=0;break}
  u.x=x;u.z=z;step-=s;burst.left-=s
  if(ram&&ramUnits(dir)){burst.left=0;break}
  }
@@ -466,7 +469,7 @@ function maneuver(dt,target){
  let accel=boost30?(jump?65:54):jump?6:velocity.length()>9?58:keys.c?15:!keys.w&&!keys.a&&!keys.s&&!keys.d?12:sprint?10:5
  velocity.add(target.sub(velocity).clampLength(0,accel*dt))
  let n=Math.max(1,Math.ceil(velocity.length()*dt/.3))
- for(let i=0;i<n;i++)for(let k of ['x','z']){let p=u[k];u[k]+=velocity[k]*dt/n;if(!legal(u.x,u.z)||drill&&touchesVehicle(u.x,u.z)){u[k]=p;velocity[k]=0}}
+ for(let i=0;i<n;i++)for(let k of ['x','z']){let p=u[k];u[k]+=velocity[k]*dt/n;if(!legal(u.x,u.z)||touchesVehicle(u.x,u.z)){u[k]=p;velocity[k]=0}}
  }
  if(!legal(u.x+lean*Math.cos(yaw),u.z-lean*Math.sin(yaw)))lean=0
 }
@@ -674,7 +677,7 @@ for(let a of batches.values())if(a.length>2){
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
 $('stats').textContent='時間 '+Math.floor(time)+'s　基地 '+units.filter(u=>u.type==='hq').map(u=>u.hp).join(' / ')+'　機甲 '+player.hp+'　'+label17()+'　小兵命中 北 / 中 / 南 '+shots.join(' / ')+'　藍方近 1.3 秒開火人數 '+[0,1,2].map(l=>units.filter(u=>!u.t&&u.lane===l&&time-u.lastShot<1.3).length).join(' / ')+'　改道 '+rerouted+'　'+end
-$('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();renderer.render(scene,cam);display14();if(drill)drawDrill();requestAnimationFrame(loop)}
+$('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();renderer.render(scene,cam);display14();if(drill||!lab&&front.enabled)drawEnemies(drill||front);requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
 
 function compare10(name){
@@ -961,7 +964,7 @@ function slash23(dt){
  let step=6*mobility26(player)*(k-clamp(old/(c.big?.31:.21),0,1))
  while(step>1e-7){
  let s=Math.min(.1,step),x=player.x+c.dir.x*s,z=player.z+c.dir.z*s
- if(!legal(x,z)||drill&&touchesVehicle(x,z)||!drill&&Math.hypot(rival.x-x,rival.z-z)<Math.min(5.8,dist(player,rival)))break
+ if(!legal(x,z)||touchesVehicle(x,z)||!drill&&Math.hypot(rival.x-x,rival.z-z)<Math.min(5.8,dist(player,rival)))break
  player.x=x;player.z=z;step-=s
  }
  lift=Math.sin(k*Math.PI)
@@ -971,7 +974,7 @@ function slash23(dt){
  if(k===1&&!c.done){
  c.done=true;let n=0
  for(let b of units){
- if(b.t===player.t||b.hp<=0||lab&&(drill?!b.role||b.y>8:b!==rival))continue
+ if(b.t===player.t||b.hp<=0||b.y>8||lab&&(drill?!b.role:b!==rival))continue
  let d=dist(player,b)
  if(d>(b.type==='mech'?(armed24?10:7):(armed24?8:4)+b.r)||(b.x-player.x)*c.dir.x+(b.z-player.z)*c.dir.z<(armed24?.5:.766)*d||!clear(player,b,b.role?Math.min(5,b.height):b.route?2:5))continue
  let loss=Math.min(b.hp,armed24?(c.big?400:250):(c.big?300:150));b.hp-=loss;n++

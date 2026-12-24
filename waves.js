@@ -1,4 +1,4 @@
-// Riverfront 37. Only the drill owns these actors, obstacles and projectiles.
+// Shared enemy models, collision, attacks and HUD. Each mode owns its actors.
 let drill=null
 const roles={
  assault: {name:'突擊步兵',hp:36,r:.65,height:1.75,color:0xf15c43,damage:7,delay:.35,cool:1.8,speed:150},
@@ -23,7 +23,7 @@ const scenarios=[
   [mixedStart,'gunship',388,39],[mixedStart,'diver',415,82]]}
 ]
 function touchesVehicle(x,z){
- return drill.foes.some(b=>!b.air&&!b.feet&&b.hp>0&&Math.hypot(x-b.x,z-b.z)<2.4+b.r)
+ return (drill||front).foes.some(b=>!b.air&&!b.feet&&b.hp>0&&Math.hypot(x-b.x,z-b.z)<2.4+b.r)
 }
 function inDrill(x,z,pad){
  return x>335+pad&&x<465-pad&&z>43+pad&&z<79-pad&&
@@ -84,14 +84,15 @@ function spawnDue(){
   spawnEnemy(role,x,z)
  }
 }
-function spawnEnemy(role,x,z){
- const spec=roles[role],air=role==='gunship'||role==='diver'
+function spawnEnemy(role,x,z,mode=drill){
+ const field=mode===front
+ const spec=field?fieldRoles[role]:roles[role],air=role==='gunship'||role==='diver'
  const b=unit(x,z,1,role)
- Object.assign(b,{role,spec,max:spec.hp,hp:spec.hp,r:spec.r,height:spec.height,
+ Object.assign(b,{field,role,spec,max:spec.hp,hp:spec.hp,r:spec.r,height:spec.height,
   y:air?19:0,air,born:time,nextFire:time+1,side:z<61?-1:1,tag:document.createElement('div')})
  b.tag.className='foeTag'
  document.body.append(b.tag)
- drill.foes.push(b)
+ mode.foes.push(b)
  const dark=0x202933,armor=0x695955,c=spec.color
  const part=(x,y,z,w,h,d,color=dark,geo=box)=>mesh(x,y,z,w,h,d,color,geo,b.group)
  if(air){
@@ -123,7 +124,7 @@ function spawnEnemy(role,x,z){
   part(0,1.56,0,.53,.38,.49)
   part(.36,1.19,.45,.18,.22,1.2)
   if(role==='rocket')part(-.38,1.48,0,.45,.45,1.8,c,tank).rotation.x=Math.PI/2
-  if(role==='assault'){
+  if(!field&&role==='assault'){
    b.cover=drill.cover[b.side<0?0:1]
    b.slot=drill.foes.filter(q=>q!==b&&q.cover===b.cover).length
   }
@@ -135,7 +136,8 @@ function spawnEnemy(role,x,z){
 }
 function syncEnemy(b){
  b.group.position.set(b.x,b.y,b.z)
- b.group.rotation.y=Math.atan2(player.x-b.x,player.z-b.z)
+ const face=b.field?(b.lock?.target||b.focus||b.waypoint||player):player
+ b.group.rotation.y=Math.atan2(face.x-b.x,face.z-b.z)
  b.light.visible=!!b.lock
  if(b.lock)b.light.scale.setScalar(.75+.25*Math.cos(time*24))
  if(b.feet)b.feet.forEach((m,i)=>m.rotation.x=Math.sin((b.walk||0)*3+i*Math.PI)*.54)
@@ -144,7 +146,7 @@ function syncEnemy(b){
 // Main battlefield infantry share footfalls and ram contacts with the drill.
 function stomp(side){
  for(const b of units){
-  if(b.t!==1||b.hp<=0||!(drill?b.role==='assault':!lab&&b.type==='bot')||dist(player,b)>5)continue
+  if(b.t!==1||b.hp<=0||!(b.role==='assault'||!lab&&b.type==='bot')||dist(player,b)>5)continue
   for(const i of [0,1]){
    if((side!==-1&&i!==side)||!player.parts[2+i*2])continue
    const foot=new Vec()
@@ -230,10 +232,11 @@ function trackEnemy(b,dt){
    b.lock=null
    if(b.role==='diver')b.dive={from:muzzle(b),to:target,start:time}
    else fireRound(b,target)
-   b.nextFire=time+spec.cool
+   b.nextFire=time+(spec.cool||0)
   }
   return
  }
+ if(b.field){fieldOrders(b,dt);return}
  const target=playerCentre()
  const deltaAim=target.clone().sub(muzzle(b))
  const sight=cast(muzzle(b),deltaAim.clone().normalize(),deltaAim.length()+2,false,b).target===player
@@ -321,10 +324,11 @@ function fireRound(b,to){
   scene.add(ring)
  }
  flashAt(from,.65,0xffbf47)
- drill.rounds.push({b,from,to,life,body,ring,arc,start:time})
+ const mode=b.field?front:drill
+ mode.rounds.push({b,from,to,life,body,ring,arc,start:time})
 }
 function damagePlayer(b,p,from,blockable=true){
- if(player.hp<=0)return
+ if(player.hp<=0||b.field&&time<front.safeUntil)return
  const dir=from.clone().sub(p).normalize()
  let n=b.spec.damage
  if(blockable&&guard35(dir.x,dir.z,p))n=absorb35(n)
@@ -357,9 +361,27 @@ function advanceRound(s){
  if(k<1&&r.max>=len)return true
  if(arc)blast(b,r.p,from)
  else if(r.target===player)damagePlayer(b,r.p,from)
- else flashAt(r.p,.6,0xffaa5b)
+ else if(b.field&&r.target?.type==='bot'){
+  r.target.hp-=Math.min(36,b.spec.damage)
+  flashAt(r.p,.6,0xffaa5b)
+ }else flashAt(r.p,.6,0xffaa5b)
  scene.remove(body,s.ring)
  return false
+}
+function tickEnemies(mode,dt){
+ for(const b of mode.foes){
+  if(b.hp<=0)continue
+  trackEnemy(b,dt)
+  syncEnemy(b)
+ }
+ mode.rounds=mode.rounds.filter(advanceRound)
+ mode.foes=mode.foes.filter(b=>{
+  if(b.hp>0)return true
+  if(!b.feet&&!b.dive)explosion19(scene,muzzle(b),b.air?1.6:2.5,0)
+  b.tag.remove();scene.remove(b.group)
+  return false
+ })
+ units=units.filter(b=>!b.role||b.hp>0)
 }
 function tickDrill(dt){
  if(drill.cleared){
@@ -367,19 +389,7 @@ function tickDrill(dt){
   return
  }
  spawnDue()
- for(const b of drill.foes){
-  if(b.hp<=0)continue
-  trackEnemy(b,dt)
-  syncEnemy(b)
- }
- drill.rounds=drill.rounds.filter(advanceRound)
- drill.foes=drill.foes.filter(b=>{
-  if(b.hp>0)return true
-  if(!b.feet&&!b.dive)explosion19(scene,muzzle(b),b.air?1.6:2.5,0)
-  b.tag.remove();scene.remove(b.group)
-  return false
- })
- units=units.filter(b=>!b.role||b.hp>0)
+ tickEnemies(drill,dt)
  if(player.hp<=0){
   death19(player);end='機體損毀'
  }else if(!drill.foes.length&&!drill.rounds.length&&drill.index===scenarios[drill.wave].spawns.length){
@@ -389,18 +399,18 @@ function tickDrill(dt){
  if(end){cancelShot();document.exitPointerLock?.()}
 }
 
-function drawDrill(){
- const {wave,start,foes,rounds,index,cleared}=drill,scenario=scenarios[wave]
- const pending=scenario.spawns.length-index
+function drawEnemies(mode){
+ const {wave,start,foes,rounds,index,cleared}=mode,scenario=scenarios[wave]
+ const pending=drill?scenario.spawns.length-index:0
  const alerts=[]
  const tags=[],outside=[]
  for(const b of foes){
   const dir=angle16(b.x-player.x,b.z-player.z)
   const side=Math.abs(dir)<.7?'前方':Math.abs(dir)>2.4?'後方':dir<0?'左側':'右側'
   const p=new Vec(b.x,b.y+b.height+1,b.z).project(cam)
-  const visible=Math.abs(p.x)<.94&&Math.abs(p.y)<.86&&Math.abs(p.z)<1
+  const visible=(!b.field||b.spotted&&view===2)&&Math.abs(p.x)<.94&&Math.abs(p.y)<.86&&Math.abs(p.z)<1
   const danger=b.lock||b.dive
-  if(!visible)outside.push({side,d:Math.round(dist(player,b)),name:b.spec.name})
+  if(!visible&&(!b.field||b.spotted))outside.push({side,d:Math.round(dist(player,b)),name:b.spec.name})
   b.tag.hidden=!visible||!!end
   if(visible&&!end){
    const x=(1+p.x)*innerWidth/2
@@ -412,14 +422,25 @@ function drawDrill(){
    b.tag.className='foeTag'+(danger?' targeting':'')
    b.tag.textContent=b.spec.name+' '+b.hp
   }
-  if(danger&&b.role!=='assault'){
-   const count=b.dive?'俯衝':Math.max(0,b.lock.due-time).toFixed(1)+'s'
+  if(danger&&b.role!=='assault'&&(!b.field||b.dive||b.lock.aimedAtPlayer)){
+   const count=b.dive?'俯衝':(b.field?(b.role==='diver'?'俯衝前 ':'開火前 '):'')+Math.max(0,b.lock.due-time).toFixed(1)+'s'
    alerts.push(side+' '+b.spec.name+' '+count)
   }
  }
  for(const s of rounds){
+  if(s.b.field&&dist(player,s.to)>20)continue
   if(s.arc)alerts.unshift('榴彈落點 '+dist(player,s.to).toFixed(0)+' m · '+Math.max(0,s.start+s.life-time).toFixed(1)+'s')
   else if(s.b.role==='rocket'||s.b.role==='tank')alerts.push(s.b.role==='rocket'?'火箭來襲':'坦克已開砲')
+ }
+ if(mode===front){
+  const label=$('wavePanel')
+  label.textContent=alerts.join('　/　')
+  label.hidden=!alerts.length||!!end||view!==2
+  const counts=[0,1,2].map(l=>foes.filter(b=>b.lane===l).length)
+  $('stats').textContent+='　敵援 北 / 中 / 南 '+counts.join(' / ')
+  const nearby=outside.filter(o=>o.d<55).sort((a,b)=>a.d-b.d)[0]
+  if(view===2&&nearby)$('intel').textContent+='　視野外 '+nearby.side+' '+nearby.name+' '+nearby.d+' m'
+  return
  }
  $('stats').textContent='第 '+(wave+1)+' / 3 波　'+scenario.name+'　｜　場上 '+foes.length+'　待命 '+pending+'　｜　'+
   (pending?'增援 '+Math.ceil(scenario.spawns[index][0]+start-time)+'s':'清除所有敵軍')

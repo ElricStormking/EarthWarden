@@ -1,6 +1,12 @@
-# EarthWarden · Riverfront V37.1 Prototype
+# EarthWarden · Riverfront V38 Prototype
 
-以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。原主戰場維持 V36 的出兵與操作手感，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+
+## V38 主戰場
+
+開場預設為「混合戰場」。按 M 進入駕駛，向東推進至河道。北路先遇反機甲步兵，中路先遇突擊步兵和坦克，南路留意兩種無人機。敵軍有機會呼叫後方榴彈砲支援。上方「敵援」列出三路新兵種的存活數，鎖定提示顯示來向與倒數。
+
+六兵種占用紅方部分步兵名額，每路最多 3 名、全場最多 8 名。玩家陣亡後仍沿用主戰場重生規則。左上角「切換經典」可用原出兵方式比較難度，切換時會重開本局。三波測試保持原本的兵力、傷害和預警節奏。
 
 ## 三波測試
 
@@ -31,8 +37,8 @@
 
 ## 開發與驗證
 
-- `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js` 和 `waves.js` 打包至 `index.html`。
-- `node test.cjs` 直接載入上述兩份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs) 及 [V37 測試](tests/waves.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
+- `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js` 和 `frontline.js` 打包至 `index.html`。
+- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs) 及 [主戰場測試](tests/frontline.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
 - [戰鬥設計與驗收](docs/Combat.md) 記錄單位、波次與測試數值。[美術設定集 0.10.2](docs/Mech_Art_Bible_v0.10.2.html) 保留機甲尺度、鏡位及造型參考。
 
 ## 歷史版本紀錄
