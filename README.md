@@ -1,10 +1,16 @@
-# EarthWarden · Riverfront V39 Prototype
+# EarthWarden · Riverfront V40 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
 
+## V40 中路廠區
+
+[中路前後對照](docs/MidLane-V40.png) · [三路戰術俯視圖](docs/TowerLayout-V40.png)
+
+中路兩岸的橋頭塔與內塔之間各增加兩棟廠房。從主橋往紅方推進，先沿第一棟廠房北側走，再繞過第二棟的南側。反方向往藍方推進，先走廠房南側，再繞往北側。按 L 查看步兵路線。北路、南路、主橋和十二座砲塔維持原位。
+
 ## V39 主戰場
 
-[2D 戰術俯視圖](docs/TowerLayout-V39.png) · [調整前的 V38.1 地圖](docs/TowerLayout-V38.1.png)
+[V39 戰術俯視圖](docs/TowerLayout-V39.png) · [調整前的 V38.1 地圖](docs/TowerLayout-V38.1.png)
 
 雙方各 6 座防禦砲塔，北、中、南路各有一座前塔和一座內塔。奇數為前塔，偶數為內塔。從河心向敵方基地推進時，血條上方會顯示鎖定你的敵塔編號、路線與距離。未被鎖定時會顯示最近的敵塔。兩座基地中心相距 720 公尺。
 
@@ -42,7 +48,7 @@
 ## 開發與驗證
 
 - `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js` 和 `frontline.js` 打包至 `index.html`。
-- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs) 及 [砲塔與導航測試](tests/towers.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
+- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
 - [戰鬥設計與驗收](docs/Combat.md) 記錄單位、波次與測試數值。[美術設定集 0.10.2](docs/Mech_Art_Bible_v0.10.2.html) 保留機甲尺度、鏡位及造型參考。
 
 ## 歷史版本紀錄

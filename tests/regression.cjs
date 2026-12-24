@@ -88,6 +88,10 @@ console.log('V21 OK')
 brain={until:time+5,last:{x:140,z:220}};rival.hp=900;units=[rival];think(rival,.016);assert.equal(brain.state,'草叢埋伏')
 brain={until:time+5,last:{x:140,z:220},peek:{x:165,z:220},hideUntil:time-.1};think(rival,.016);assert.equal(brain.state,'探出掩體')
 console.log('AI OK')
+// Isolate tower damage from the training duel and the preceding AI shots.
+duel=false;lock=null
+for(const s of shells){scene.remove(s.line);s.line.geometry.dispose()}
+shells=[]
 end='';next=Infinity;lab=false;view=0;player.exposed=0
 for(let a of towers22){
  units=[a,player];let found=false
