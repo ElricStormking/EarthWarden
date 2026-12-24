@@ -92,15 +92,41 @@ function roofAt43(x,z,pad=0){
 function roofStep43(x,z){
  if(deck43)return onRoof43(deck43,x,z,-1.5)
  if(!flight43)return false
- const o=roofAt43(x,z,3.8)
+ const o=roofAt43(x,z,4.5)
  if(!o)return legal(x,z)
+ // Once the feet clear the eave, the ground clearance mask is irrelevant.
  if(jump>=o.height)return true
  if(o.bottom&&jump>o.bottom-9&&onRoof43(o,x,z,1.5))return false
  return legal(x,z)
 }
+function roofApproach44(u){
+ if(!flight43)return
+ const o=roofAt43(u.x,u.z,4.5)
+ if(!o||jump<o.height||flight43.launchRoof===o)return
+ // Ground collision has removed the inward speed. Allow the player to clear
+ // the hull margin as soon as the feet are high enough, even on a short tap.
+ if(flight43.wall===o&&vy>0){
+  for(const k of ['x','z']){
+   const edge=(k==='x'?o.width:o.depth)/2
+   if(Math.abs(u[k]-o[k])>=edge&&Math.abs(velocity[k])>.01&&velocity[k]*(o[k]-u[k])>0)
+    velocity[k]=Math.sign(velocity[k])*Math.max(8,Math.abs(velocity[k]))
+  }
+  flight43.wall=null
+ }
+ // When boosting onto a low roof, brake only the excess travel beyond the
+ // far lip. Reversing direction and jumping off the roof remain unrestricted.
+ const remaining=(vy+Math.sqrt(vy*vy+64*(jump-o.height)))/32
+ if(remaining<=0)return
+ for(const k of ['x','z']){
+  const dir=Math.sign(velocity[k]),half=(k==='x'?o.width:o.depth)/2
+  const distance=half-2+(o[k]-u[k])*dir
+  if(distance>0&&dir&&distance/remaining<Math.abs(velocity[k]))
+   velocity[k]=dir*distance/remaining
+ }
+}
 function beginLeap43(){
  const origin=deck43?.height||0
- flight43={lift:false,safe:{x:player.x,z:player.z,deck:deck43}}
+ flight43={launchRoof:deck43,lift:false,wantLift:!!keys.shift,safe:{x:player.x,z:player.z,deck:deck43}}
  deck43=null
  jump=origin
  vy=24
@@ -133,11 +159,12 @@ function leap43(dt){
  if(above&&jump>=above.height)f.safe={x,z,deck:above}
  else if(legal(x,z))f.safe={x,z,deck:null}
  // One additional 9 m of potential altitude during ascent, never stack thrust.
- if(!f.lift&&vy>0&&keys.shift&&!empty35&&energy35>=12&&!raised35&&!keys.c&&mobility26(player)===1){
+ if(!f.lift&&vy>0&&(keys.shift||f.wantLift)&&!empty35&&energy35>=12&&!raised35&&!keys.c&&mobility26(player)===1){
   f.lift=true
   vy=Math.sqrt(vy*vy+2*32*9)
   spend43(12)
  }
+ f.wantLift=false
  const prev=jump
  jump+=vy*dt-16*dt*dt;vy-=32*dt
  const slab=roofAt43(x,z,1.5)
@@ -151,7 +178,7 @@ function leap43(dt){
  }
  // Resolve the ground grid's clearance strip outside a wall. A mech that
  // misses the lip returns to the last clear position instead of entering it.
- const near=roofAt43(x,z,3.8)
+ const near=roofAt43(x,z,4.5)
  if(near&&prev>=near.height&&jump<near.height&&!legal(x,z)){
   if(onRoof43(near,x,z,1.5)){
    land43(near)
@@ -169,6 +196,7 @@ function roofHint43(){
  const o=roofAt43(player.x,player.z,15)
  if(!o)return ''
  if(o.bottom&&onRoof43(o,player.x,player.z))return '室內 · 先離開屋簷　'
+ if(o.height>9&&(empty35||energy35<12))return '屋頂 '+o.height+' m · 推進能量不足，等待回充　'
  return o.id+' 屋頂 '+o.height+' m · '+(o.height>9?'Shift＋空白':'空白')+' 跳上　'
 }
 
@@ -290,7 +318,7 @@ function walk42(u,x,z){
   if(s< -4||s>o.length-3||v<3||v>o.breadth-3)continue
   // Only the stair mouth connects to the ground. Keep the hull inside roof edges.
   if(v<=o.span-3||s>=o.run+3||s>=3&&v>=o.span+3)
-   return Math.abs(floor42(x,z)-elevation42(u))<1.5
+   return Math.abs(floor42(x,z)-elevation42(u))<=Math.max(1.5,Math.abs(o.south?z-u.z:x-u.x)*o.height/o.run+.001)
  }
  return false
 }
@@ -686,8 +714,10 @@ function resetMoves(){if(flight43)settle43();centreStance();raised35=false;power
  jump=vy=duck=lean=recover=0;burst=null;taps={}
  player.legs.forEach(l=>l.scale.y=1)
 }
-function action(k){if((raised35||keys.shield&&canGuard35())&&k!=='f')return;if(mobility26(player)<1||cut23)return;
+function action(k){
+ if((raised35||keys.shield&&canGuard35())&&k!=='f')return;if(mobility26(player)<1||cut23)return;
  if(view!==2||paused||end)return
+ if(k==='shift'&&flight43&&vy>0)flight43.wantLift=true
  if(k===' '&&!burst&&!jump&&!vy&&time>=recover&&!keys.c){
   if((!lab||lane14)&&!floor42(player.x,player.z))beginLeap43()
   else vy=16
@@ -742,11 +772,16 @@ function maneuver(dt,target){
  }else target.multiplyScalar(mobility26(u)*(keys.c?.45:sprint?1.75:1))
  let accel=boost30?(jump?65:54):flight43?18:jump?6:velocity.length()>9?58:keys.c?15:!keys.w&&!keys.a&&!keys.s&&!keys.d?12:sprint?10:5
  velocity.add(target.sub(velocity).clampLength(0,accel*dt))
+ roofApproach44(u)
  let n=Math.max(1,Math.ceil(velocity.length()*dt/.3))
  for(let i=0;i<n;i++)for(let k of ['x','z']){let delta=velocity[k]*dt/n
   const x=u.x+(k==='x'?delta:0),z=u.z+(k==='z'?delta:0)
   if(walk42(u,x,z)&&(jump>6||deck43||!touchesVehicle(x,z)))u[k]+=delta
-  else velocity[k]=0}
+  else{
+   if(flight43&&delta)flight43.wall=roofAt43(x,z,4.5)
+   velocity[k]=0
+  }
+ }
  }
  if(!walk42(u,u.x+lean*Math.cos(yaw),u.z-lean*Math.sin(yaw)))lean=0
 }
@@ -765,7 +800,11 @@ function drive(dt,x,z){
  let u=player,target=new Vec(x*5,0,z*(z<0?8:4)).multiplyScalar(1/Math.max(1,Math.hypot(x,z))).applyAxisAngle(upAxis,yaw)
  let airborne=jump>0||vy!==0,oldPhase=phase10
  if(!cut23)maneuver(dt,target);else boost30=false
- power35(dt,raised35?10:boost30||(!empty35&&keys.shift&&!keys.c&&!keys.q&&!keys.e&&mobility26(player)===1&&(x||z)&&!burst&&!cut23)?20:0)
+ // Holding boost against an immovable wall must not drain the jump reserve.
+ const blocked=(!lab||lane14)&&velocity.lengthSq()<1&&!!roofAt43(u.x,u.z,5)
+ if(blocked)boost30=false
+ const usingBoost=boost30||(!empty35&&keys.shift&&!keys.c&&!keys.q&&!keys.e&&mobility26(player)===1&&(x||z)&&!burst&&!cut23)
+ power35(dt,raised35?10:usingBoost&&!blocked?20:0)
  power30+=((boost30?Math.min(1,velocity.length()/19):0)-power30)*(1-Math.exp(-dt*11))
  turnStance(dt)
  u.group.rotation.y=yaw+Math.PI
@@ -1505,7 +1544,8 @@ function coverage42(o){
                    :new Vec(o.entry+o.dir*4,6+o.height,o.edge+o.span+5)
  const paths=['north','mid','south'].map(key=>V.nav.results.mech[key].path.map(([x,z])=>{
   const dir=new Vec(x,5.6,z).sub(from),d=dir.length()
-  return [x,z,d<=range42&&cast(from,dir.normalize(),d,false,{t:o.team},true).max>=d-.001]
+  const inPitch=Math.atan2(from.y+2.5-5.6,Math.hypot(x-from.x,z-from.z))<=.8
+  return [x,z,inPitch&&d<=range42&&cast(from,dir.normalize(),d,false,{t:o.team},true).max>=d-.001]
  }))
  return {from,paths}
 }
@@ -1529,9 +1569,9 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   43',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   44',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
- label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 36 m':'屋頂 20 m'),14,gold,'right')
+ label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
  ctx.save();ctx.translate(50,66);ctx.beginPath();ctx.rect(0,0,800,440);ctx.clip()
  rect(400,220,800,440,'#152a36')
@@ -1614,7 +1654,7 @@ function drawRange42(ridge){
  ring(600,545,5,ink,1,gold);label(612,545,'射擊點',12,white,'left')
  ring(690,545,4,white,1.5,ink);label(702,545,'入口',12,white,'left')
  line([[750,541],[750,548],[850,548],[850,541]],muted,1);label(800,538,'100 m',10,muted)
- label(50,574,'亮線依站立機甲胸口高度計算，已扣除地形與建物遮擋。射擊時仍需考慮散布及移動單位。',12,muted,'left')
+ label(50,574,'亮線依站立機甲胸口高度計算，已計入俯角限制、地形與建物遮擋。射擊時仍需考慮散布及移動單位。',12,muted,'left')
  }
  $('access43').setAttribute('aria-pressed',access)
  $('north42').setAttribute('aria-pressed',!!ridge)

@@ -13,16 +13,18 @@ function rear42(o){
  yaw=-Math.PI;run42(125,{w:true});run42(54)
  yaw=o.dir*Math.PI/2;run42(368,{w:true});run42(50)
 }
-function shot42(x,z){
+function shot42(x,z,glancing=false){
  Object.assign(rival,{x,z,hp:900});restore26(rival);reset17()
  yaw=Math.atan2(player.x-x,player.z-z)
  rival.group.rotation.y=yaw
  pitch=Math.atan2(5.6-(elevation42(player)+8.5),dist(player,rival))
+ assert(pitch>=-.8,'within pilot camera pitch')
  run42(115);spread=0;tap=true;run42(1)
  const muzzleY=shells[0]?.o.y
  run42(115)
  assert(muzzleY>elevation42(player)+3,'muzzle above roof')
- assert(rival.hp<900,'blocked shot to '+[x,z]+' '+result)
+ if(glancing)assert(result.includes('胸甲'),'near shot must still hit armor')
+ else assert(rival.hp<900,'blocked shot to '+[x,z]+' '+result)
 }
 assert.equal(posts42.length,4)
 for(const o of posts42){
@@ -35,7 +37,7 @@ for(const o of posts42){
  assert(dist(route.at(-1),entry)<2,'entrance reachable from HQ')
  player.t=o.team;rival.t=1-o.team
  climb42(o)
- assert.equal(player.group.position.y,o.south?36:20)
+ assert.equal(player.group.position.y,o.south?54:36)
  assert.equal(cam.position.y,o.height+8.5)
  assert.equal(playerCentre().y,o.height+5.6)
  assert(moveText().includes(o.south?'山頂':'屋頂'))
@@ -46,7 +48,12 @@ for(const o of posts42){
  const routes=V.nav.results.mech
  for(let k of o.south?['mid']:['north','mid','south']){
  const [x,z]=routes[k].path.find(([x,z])=>o.south?x===400:(o.team?x>685:x<200)&&(k==='north'?z===165:k==='south'?z===330:x===(o.team?695:105)))
- shot42(x,z)
+ if(k==='south'){
+  // At 36 m, the steep angle at the old close target now stops at the armor.
+  shot42(x,z,true)
+  const farther=routes[k].path.find(([a,b])=>b===345&&(o.team?a>685:a<200))
+  shot42(...farther)
+ }else shot42(x,z)
  }
  // Turn around and retrace the approach, including the rear rooftop corner.
  if(!o.south){
