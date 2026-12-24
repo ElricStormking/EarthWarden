@@ -4,10 +4,108 @@ const box=new T.BoxGeometry(),cone=new T.ConeGeometry(.5,1,6),mat={},blue=0x23c4
 function mesh(x,y,z,w,h,d,c,g=box,parent=scene){let m=new T.Mesh(g,mat[c]??=new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function path(a,c,y){let l=new T.Line(new T.BufferGeometry().setFromPoints(a.map(([x,z])=>new T.Vector3(x,y,z))),new T.LineBasicMaterial({color:c}));scene.add(l);return l}
 function strip(a,w,c,y){a.slice(1).forEach(([x,z],i)=>{let [u,v]=a[i];mesh((x+u)/2,y,(z+v)/2,w,.12,Math.hypot(x-u,z-v)+2,c).rotation.y=Math.atan2(x-u,z-v)})}
-mesh(400,-1,220,800,2,440,0x566064);mesh(400,.01,90,800,.05,180,0x435c50)
-for(let a of V.paths)strip(a,18,0x828886,.12)
-for(let a of V.flanks)strip(a,11,0x736d74,.09)
-strip(V.river,44,0x20627c,.22)
+// One cross-section for the rendered gorge, landing test and drop warning.
+// Take the union of the river segments with round joins at each bend.
+const depth49=42,river49=Array.from({length:441},(_,z)=>{
+ const r=V.riverWidth/2
+ let left=800,right=0
+ for(let i=1;i<V.river.length;i++){
+  const [a,b]=V.river[i-1],[c,d]=V.river[i],m=(c-a)/(d-b)
+  if(z<b-r||z>d+r)continue
+  for(const side of [-1,1]){
+   const t=Math.max(b,Math.min(d,z+side*r*m/Math.hypot(1,m)))
+   const edge=a+(t-b)*m+side*Math.sqrt(Math.max(0,r*r-(t-z)**2))
+   left=Math.min(left,edge);right=Math.max(right,edge)
+  }
+ }
+ return [left,right]
+})
+const spans49=V.objects.filter(o=>o.collision==='通行')
+function channel49(x,z,pad=0){
+ if(x<300||x>500||z<0||z>440)return false
+ const i=Math.min(439,Math.floor(z)),t=z-i,a=river49[i],b=river49[i+1]
+ return x>=a[0]+(b[0]-a[0])*t-pad&&x<=a[1]+(b[1]-a[1])*t+pad
+}
+function gap49(x,z,pad=0){
+ if(x<300||x>500||z<0||z>440)return false
+ for(const o of spans49){
+  if(o.id==='石橋'&&broken){
+   if(onRoof43(o,x,z,pad))return true
+  }else if(onRoof43(o,x,z,-pad))return false
+ }
+ return channel49(x,z,pad)
+}
+function buildGorge49(){
+ const coords=[],colors=[],cache=new Map()
+ function quad(a,b,c,d,hex,light=1){
+  if(!cache.has(hex))cache.set(hex,new T.Color(hex))
+  const tint=cache.get(hex)
+  for(const p of [a,b,c,a,c,d]){
+   coords.push(...p);colors.push(tint.r*light,tint.g*light,tint.b*light)
+  }
+ }
+ const levels=[0,-1.2,-4,-9,-11,-19,-24,-26,-34,-39,-43]
+ const palette=[0x867b65,0x62574b,0x514844,0x83705a,0x4c4847,0x3c4146,0x626160,0x354047,0x2c3a41,0x192b34]
+ const rim=(z,k)=>river49[z][k]
+ function point(z,k,i){
+  const side=k?1:-1
+  const cut=i===0?0:.45+Math.abs(Math.sin(z*.19+i*.53+k)*Math.cos(z*.037-i*.41))*2.2
+  return [rim(z,k)+side*cut,levels[i]+(i>0&&i<10?Math.sin(z*.08+i)*.65:0),z]
+ }
+ for(let z=0;z<440;z++){
+  const [l,r]=river49[z],[L,R]=river49[z+1],ground=z<180?0x435c50:0x566064
+  const under=z>=341&&z<379
+  const left=under?346:l,right=under?454:r,nextL=under?346:L,nextR=under?454:R
+  quad([0,0,z],[0,0,z+1],[nextL,0,z+1],[left,0,z],ground)
+  quad([right,0,z],[nextR,0,z+1],[800,0,z+1],[800,0,z],ground)
+  const y=-depth49
+  quad([left-4,y,z],[nextL-4,y,z+1],[nextR+4,y,z+1],[right+4,y,z],0x0b4154,.91+.06*Math.sin(z*.202))
+  for(let k=0;k<2;k++){
+   const a=k?right:left,b=k?nextR:nextL,sign=k?1:-1
+   for(let i=0;i<levels.length-1;i++){
+    const p=(z,j)=>under?[a,levels[j],z]:point(z,k,j)
+    quad(p(z,i),p(z+1,i),p(z+1,i+1),p(z,i+1),palette[i],.88+.14*Math.sin(Math.floor(z/5)*3.1+i))
+   }
+   if(!under&&!(z>=44&&z<78||z>=184&&z<256)){
+    const band=(d,e,h,color)=>quad([a+d*sign,h,z],[b+d*sign,h,z+1],[b+e*sign,h,z+1],[a+e*sign,h,z],color)
+    band(0,1.35,.025,0x303231)
+    if(z%6<3)band(.22,1.08,.06,0xffad38)
+   }
+   const foam=(d,e,h,color)=>quad([a-d*sign,h,z],[b-d*sign,h,z+1],[b-e*sign,h,z+1],[a-e*sign,h,z],color)
+   foam(-2,2.7+.8*Math.sin(z*.66),y+.025,0x136577)
+   if(z%5!==2)foam(-1,.55+.5*Math.sin(z*.79),y+.05,0x71c4c8)
+  }
+  const x=l+5+(r-l-10)*(.5+.46*Math.sin(z*91.31))
+  quad([x,y+.06,z],[x+.4,y+.06,z+.14],[x+.8,y+.06,z+1.7],[x+.6,y+.06,z+1.9],0x408594)
+ }
+ for(const z of [341,379]){
+  const [l,r]=river49[z]
+  for(const [a,b] of [[346,l],[r,454]])quad([a,0,z],[b,0,z],[b,-43,z],[a,-43,z],0x514947)
+ }
+ // The ford is an exposed rock shelf. The bridges remain above open water.
+ for(const z of [44,78]){
+  const [l,r]=river49[z]
+  quad([l-3,0,z],[r+3,0,z],[r+3,-43,z],[l-3,-43,z],0x344952)
+  for(let i=0;i<19;i++){
+   const x=l+1+(r-l-3)*i/19,sign=z===44?-1:1
+   quad([x,.3,z+sign*.04],[x+1.5,.3,z+sign*.04],[x+1.9,-42,z+sign*.75],[x-.5,-42,z+sign*.75],i%3?0x549aa7:0x86bbc1)
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.computeVertexNormals()
+ const cliff=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}))
+ cliff.receiveShadow=true;scene.add(cliff)
+}
+buildGorge49()
+for(const a of V.paths){
+ if(a!==V.paths[2]){strip(a,18,0x828886,.12);continue}
+ const center=a.findIndex(([x,z])=>x===400&&z===360)
+ strip([...a.slice(0,center),[345,360]],18,0x828886,.12)
+ strip([[455,360],...a.slice(center+1)],18,0x828886,.12)
+}
+for(const a of V.flanks)strip(a,11,0x736d74,.09)
 let lab=false,shade=1,debug=false,yaw=-1.08,pitch=.67,radius=805,drag=null,roof=[],foliage=V.objects.filter(o=>o.collision==='遮視'),brush=[]
 function bush(x,z,labOnly=false){
  let q=new T.Group();scene.add(q)
@@ -58,7 +156,9 @@ sun.position.set(-160,590,460);sun.target.position.set(400,0,220);scene.add(sun.
 scene.background=new T.Color(0xbed1dc);scene.fog=new T.FogExp2(0xc6d3d7,.00065)
 const stone=new T.CylinderGeometry(.42,.69,1,7,1),tank=new T.CylinderGeometry(.5,.5,1,12)
 for(let i=0;i<43;i++){let a=i*2.4,h=35+65*(1+Math.sin(a*7));mesh(400+760*Math.cos(a),h/2-16,220+520*Math.sin(a),295,h,280,0x667879,cone)}
-mesh(400,-9,220,3100,12,2700,0x637966)
+mesh(400,-52,220,3100,12,2700,0x39494b)
+for(const x of [-530,1330])mesh(x,-24,220,1060,42,2700,0x637966)
+for(const z of [-540,980])mesh(400,-24,z,800,42,1080,0x637966)
 for(let [id,o] of Object.entries(V.interiors)){
  let b=V.objects.find(q=>q.id===id),k=o.roof==='partial'?.42:1
  let g=mesh(b.x,14.5,b.z,b.width,1,b.depth*k,0x516270);roof.push([g,b])
@@ -115,6 +215,101 @@ function fit47(o){
   player.z=clamp(player.z,o.z-o.depth/2+inset,o.z+o.depth/2-inset)
  }
 }
+// Ordinary locomotion stays on the original clearance map. Airborne
+// feet and a physical shove can cross the last few metres at the bank.
+function air49(x,z){
+ return !lab&&x>3&&x<797&&z>3&&z<437&&gap49(x,z,5)&&
+  !solids47.some(o=>o.height>jump&&(!o.bottom||jump+9>o.bottom)&&onRoof43(o,x,z,1.5))
+}
+function plunge49(u,cause='墜入河谷'){
+ if(lab||!gap49(u.x,u.z))return false
+ u.hp=0;u.gorge49=cause
+ if(u===player){flight43=deck43=null;jump=vy=0;velocity.set(0,0,0)}
+ return true
+}
+function landing49(){
+ if(lab||jump>1e-7||!gap49(player.x,player.z,5))return false
+ const {x,z}=player
+ if(plunge49(player))return true
+ // Feet on the dry lip or on a bridge settle on the same side.
+ const safe=legal(x,z)?{x,z}:clearLanding45(x,z,7)
+ if(!safe)return false
+ player.x=safe.x;player.z=safe.z;land43(null)
+ return true
+}
+function push49(u,dx,dz,distance,ram=false){
+ if(u.hp<=0||elevation42(u)||u===player&&(flight43||jump||vy))return false
+ const length=Math.hypot(dx,dz)
+ if(length<.001)return false
+ dx/=length;dz/=length
+ if(!ram&&!gap49(u.x,u.z,12))return false
+ let x=u.x,z=u.z
+ // A close shove has to reach the actual drop. No movement through cover.
+ for(let i=.25;i<=distance+.001;i+=.25){
+  const a=u.x+dx*i,b=u.z+dz*i
+  if(!legal(a,b)){
+   if(lab||!gap49(a,b,5)||!openBank49(a,b))break
+   if(!gap49(a,b))continue
+   u.x=a;u.z=b;return plunge49(u,ram?'遭衝撞墜谷':'遭推擠墜谷')
+  }
+  x=a;z=b
+ }
+ if(ram){u.x=x;u.z=z}
+ return false
+}
+function openBank49(x,z){
+ return z>3&&z<437&&!solids47.some(o=>!o.bottom&&onRoof43(o,x,z,1.5))
+}
+function press49(a,b,ox,oz){
+ if(lab||a.hp<=0||b.hp<=0||flight43||jump||vy||elevation42(a)||elevation42(b)||!gap49(b.x,b.z,9))return
+ const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),vx=a.x-ox,vz=a.z-oz
+ if(d<.01||d>6.2||vx*dx+vz*dz<.001||vx*dx+vz*dz<.7*d*Math.hypot(vx,vz)||!clear(a,b,2))return
+ if(push49(b,dx,dz,5)){
+  if(a===player){result='敵機墜谷';until=time+2}
+  return
+ }
+ // Maintain contact during a sustained push toward a nearby drop.
+ const step=Math.min(.8,(vx*dx+vz*dz)/d)
+ const x=b.x+dx*step/d,z=b.z+dz*step/d
+ if(gap49(b.x+dx*9/d,b.z+dz*9/d)&&legal(x,z)){
+  b.x=x;b.z=z
+  if(b===rival)brain.next=0
+ }
+}
+function replayGorge49(u,g,cause){
+ const p=new Vec(u.x,0,u.z),camera=new T.PerspectiveCamera(50,innerWidth/innerHeight,.1,1800)
+ const [l,r]=river49[Math.round(p.z)]
+ const side=p.x<(l+r)/2?1:-1
+ const centreZ=p.z<44?Math.min(30,p.z):p.z>78&&p.z<184?clamp(p.z,92,170):
+  p.z>256&&p.z<341?clamp(p.z,270,327):p.z>379?Math.max(393,p.z):p.z
+ const angle=(centreZ-p.z)/14
+ const run=t=>{
+  g.position.y=-Math.min(depth49+11,10*t*t)
+  g.position.x=p.x+side*Math.min(4,2*t);g.position.z=p.z+angle*Math.min(4,2*t)
+  g.rotation.z=-side*Math.min(1.4,.33*t*t)
+  g.rotation.x=Math.min(.5,.23*t)
+ }
+ scene.add(g)
+ if(u!==player){
+  events19.push({parent:scene,g,body:true,t:0,life:2.4,run})
+  result='敵機墜谷';until=time+2
+  return
+ }
+ player.group.visible=false
+ replay19={g,p,camera,run,side,centreZ,gorge:true,t:0}
+ fatal19=null;cancelShot();keys={}
+ $('kill19').hidden=false;$('cause19').textContent=cause+' · 機甲摔毀'
+}
+function renderGorge49(dt){
+ const a=replay19,{p,camera,side,g}=a
+ a.t+=dt;a.run(a.t)
+ const h=Math.max(-depth49,g.position.y)
+ camera.position.set(p.x+side*16,19+h*.56,a.centreZ)
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+ camera.lookAt(g.position.x,Math.max(-depth49,h+3.5),g.position.z)
+ renderer.render(scene,camera)
+ if(a.t>=2.8)stop19()
+}
 // Only actual movement can start a fall. Camera lean and path probes must
 // never detach the player from a roof. Use the visible edge, not the AI grid.
 function open48(x,z,h){
@@ -166,7 +361,7 @@ function fall48(dt){
  const h=floor42(x,z)
  if(h&&prev>=h&&jump<=h){land43(null);return}
  if(legal(x,z))f.safe={x,z}
- if(jump>0)return
+ if(jump>0||landing49())return
  if(legal(x,z)){land43(null);return}
  // The walkable ground starts a few metres beyond many visible walls.
  // Finish that clearance smoothly, without catching the old roof again.
@@ -182,6 +377,7 @@ function fall48(dt){
 }
 function roofStep43(x,z){
  if(deck43)return onRoof43(deck43,x,z)||open48(x,z,deck43.height)
+ if(flight43&&air49(x,z))return true
  if(flight43?.fall){
   if(!open48(x,z,jump))return false
   // Keep the last clear foothold when hitting the next wall on descent.
@@ -240,6 +436,7 @@ function roofApproach44(u){
 // High jumps use world-space altitude. Only supported walking uses the
 // perimeter stop. A jump can cross the rim or settle back onto the incline.
 function postAir45(x,z){
+ if(air49(x,z))return true
  if(flight43.constrained)return legal(x,z)
  for(const site of sites45.values())if(jump<site.height&&onRoof43(site,x,z,2.5))return false
  if(x<=3||x>=797||z<=3||z>=437||broken&&x>=343&&x<=457&&z>=337&&z<=383)return false
@@ -299,6 +496,7 @@ function descend45(dt){
  const previous=jump
  jump+=vy*dt-(32/3)*dt*dt;vy-=(64/3)*dt
  if(vy>0)return
+ if(landing49())return
  if(h&&jump<=h){settlePost45();return}
  if(roof&&jump<=roof.height){land43(roof);return}
  if(!h&&!roof&&!legal(x,z)&&(jump<=0||!postAir45(x,z))){
@@ -380,6 +578,7 @@ function leap43(dt,target){
   land43(above)
   return
  }
+ if(landing49())return
  // A jump beyond the launch lip is a descent, even inside its ground mask.
  if(f.launchRoof&&jump<f.launchRoof.height&&!onRoof43(f.launchRoof,x,z)){
   f.fall=true
@@ -552,7 +751,29 @@ for(let o of [...V.objects,...V.wallSegments]){
 if(o.perch)continue
 let {x,z,width:w,height:h,depth:d,model:m,id}=o
 if(o.collision==='逐牆')continue
-if(o.collision==='通行'){let q=mesh(x,.36,z,w,.24,d,id==='淺灘'?0x578c95:0x94999a);if(id==='石橋')bridge=q;continue}
+if(o.collision==='通行'){
+ if(id==='淺灘'){mesh(x,.36,z,w,.24,d,0x578c95);continue}
+ const deck=id==='石橋'?new T.Group():scene
+ if(deck!==scene)scene.add(deck)
+ if(id==='石橋')bridge=deck
+ const beam=(x,y,z,w,h,d,color)=>mesh(x,y,z,w,h,d,color,box,deck)
+ beam(x,-.55,z,w,2.06,d,0x94999a)
+ for(const side of [-1,1]){
+  const edge=z+side*(d/2-.65)
+  beam(x,.5,edge,w,.06,1.3,0x303638)
+  beam(x,-2,edge,w,1.4,1.4,0x46505a)
+  for(let i=-w/2+2;i<w/2;i+=6)
+   beam(x+i,.55,edge,3,.06,.65,0xffb544)
+  for(let i=-w/2+4;i<w/2;i+=12)
+   beam(x+i,-3,edge,1.1,3.4,1.5,0x59616a)
+ }
+ for(const i of [-1,1]){
+  const cx=x+i*(id==='石橋'?32:18)
+  beam(cx,-23,z,4,42,d-6,0x475564)
+  beam(cx,-3,z,7,3,d-2,0x566675)
+ }
+ continue
+}
 if(o.collision==='遮視'){mesh(x,h*.44,z,w,h*.8,d,0x2d5743,cone);continue}
 if(m==='防禦砲塔'||m==='指揮機庫'){let t=+id.startsWith('R'),u=unit(x,z,t,m==='防禦砲塔'?'tower':'hq');u.site=id;u.tier=o.tier;u.guardLane=o.lane;mesh(0,h*.36,0,w,h*.72,d,0x354451,box,u.group);mesh(0,h*.76,0,w*.92,3,d*.92,teams[t],box,u.group);mesh(0,h*.88,0,w*.61,h*.18,d*.6,0x607484,box,u.group);if(u.type==='tower')mesh(t?-14:14,h*.9,0,25,4,5,0x182832,box,u.group);continue}
 if(['岩塊','岩脊','山脊'].includes(m)){mesh(x,h*.48,z,w,h,d,0x787c79,stone);mesh(x-w*.19,h*.29,z+d*.16,w*.67,h*.68,d*.6,0x8d8d80,stone)}
@@ -689,7 +910,7 @@ function wave(){
  }
 }
 function collapse(){if(broken)return;broken=true;bridge.visible=false;renderer.shadowMap.needsUpdate=true;routes[4].visible=false;routes[5].visible=routes[0].visible
-for(let u of units){if(u.air)continue;if(u.z>340&&u.z<380&&u.x>=346&&u.x<=454){u.hp=0;continue}
+for(let u of units){if(u.air)continue;if(u.z>340&&u.z<380&&u.x>=346&&u.x<=454){if(u.type!=='mech'||!plunge49(u,'石橋中斷墜谷'))u.hp=0;continue}
 if(u.field||u.lane!==2||(u.t?u.x<400:u.x>400))continue
 let a=u.t?reverse(nav.detour.path):nav.detour.path;let index=a.findIndex(p=>p[0]===(u.t?536:211)&&p[1]===(u.t?329:310));let old=u.route.findIndex(p=>p[0]===(u.t?536:211)&&p[1]===(u.t?329:310))
 if(u.i>old){u.route=u.route.slice(old,u.i).reverse().concat(a.slice(index));u.i=0}else u.route=a;rerouted++}
@@ -813,8 +1034,9 @@ if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===
 if(!flight43?.slide){if(step48(u.x+x*s,u.z,false))u.x+=x*s;if(step48(u.x,u.z+z*s,false))u.z+=z*s}
 let theta=Math.atan2(aim.x-u.x,aim.z-u.z);u.group.rotation.y=theta
 cancelShot()}
+if(!wasAir&&!wasRam)press49(player,rival,ox,oz)
 contact45(right45,back45,wasAir&&!jump&&!vy,wasRam)}
-else if(u===rival){if(!lab){if(!(time<u.stun))think(u,dt)}else u.group.rotation.y=-Math.PI/2}
+else if(u===rival){if(!lab){if(!(time<u.stun)){think(u,dt);press49(u,player,ox,oz)}}else u.group.rotation.y=-Math.PI/2}
 else if(u.type==='bot')trooper(u,dt)
 else if(u.type==='tower'&&u.t){
  let target=null,best=range21(u)
@@ -1027,7 +1249,7 @@ function maneuver(dt,target){
  if(!drill&&elevation42(player)<6&&rival.hp>0&&gap<6.5&&clear(u,rival,5)&&((ram&&gap<=6.2&&(gap<.25||forward>=0))||(Math.hypot(rival.x-x,rival.z-z)<(ram?6.2:5.7)&&forward>0))){
  if(ram){
  let guarded=raised35&&canGuard35()&&keys.shield;player.hp=Math.max(0,player.hp-(guarded?absorb35(60):60));let before=rival.hp;rival.hp=Math.max(0,before-(guarded?110:135));sound14('ram');pop14(new Vec(rival.x,7,rival.z),before-rival.hp);ramUntil=time+2.5;ramMsg='衝撞 −'+(before-rival.hp)+' ｜ 敵機 HP '+before+' → '+rival.hp+(rival.hp?'':' 擊毀');rival.stun=time+.6
- for(let i=0;i<24;i++){let X=rival.x+dir.x*.25,Z=rival.z+dir.z*.25;if(!legal(X,Z))break;rival.x=X;rival.z=Z}
+ if(push49(rival,dir.x,dir.z,6,true))ramMsg='衝撞 · 敵機墜谷'
  result=ramMsg;until=time+1;flashAt(new Vec(x,4,z),2,0xffae44)
  }
  burst.left=0;break}
@@ -1325,8 +1547,9 @@ onwheel=e=>{
  if(cursor34){e.preventDefault();return}radius=clamp(radius*(e.deltaY>0?1.15:.86),12,1400)}
 
 // Batch static scenery only. Keep destructible and cutaway elements separate.
+for(const parent of [scene,bridge]){
 let batches=new Map()
-for(let o of [...scene.children]){
+for(let o of [...parent.children]){
  if(!o.isMesh||o===bridge||roof.some(([g])=>g===o))continue
  let k=o.geometry.uuid+o.material.uuid
  if(!batches.has(k))batches.set(k,[])
@@ -1334,8 +1557,9 @@ for(let o of [...scene.children]){
 }
 for(let a of batches.values())if(a.length>2){
  let g=new T.InstancedMesh(a[0].geometry,a[0].material,a.length)
- a.forEach((o,i)=>{o.updateMatrix();g.setMatrixAt(i,o.matrix);scene.remove(o)})
- g.castShadow=g.receiveShadow=true;scene.add(g)
+ a.forEach((o,i)=>{o.updateMatrix();g.setMatrixAt(i,o.matrix);parent.remove(o)})
+ g.castShadow=g.receiveShadow=true;parent.add(g)
+}
 }
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
@@ -1367,6 +1591,10 @@ function counterFire(){
  if(time>=due){launch(rival,lock.o,lock.d,!!rival.parts[5]);dShots++;lock=null;due=time+4}}
 }
 function warningHUD(){
+ if(!lab&&gap49(player.x,player.z,11)){
+  $('warn').textContent=gap49(player.x,player.z)?'⚠ 河谷上空 · 落入即摧毀':'⚠ 河谷邊緣 · 當心推擠'
+  return
+ }
  if(time<ramUntil){$('warn').textContent=ramMsg;return}
  $('warn').textContent=!duel?'':'　'+(lock?'⚠ 已鎖定 · '+Math.max(0,due-time).toFixed(1)+' 秒後開火':due-time<=1.21?'搜尋目標':'重新裝填')+'　敵砲命中 '+dHits+'/'+dShots+'　'+dLast+'　'
 }
@@ -1530,6 +1758,7 @@ function death19(u){
  }
  if(u!==player&&u!==rival)return
  let g=u.group.clone();g.visible=true;g.position.set(u.x,0,u.z)
+ if(u.gorge49){replayGorge49(u,g,u.gorge49);u.gorge49=false;return}
  if(u===rival){
  scene.add(g);events19.push({parent:scene,g,body:true,t:0,life:2.3,run:t=>fall19(g,t)})
  explosion19(scene,p,5,.72);return
@@ -1546,10 +1775,15 @@ function death19(u){
 }
 function stop19(){
  if(!replay19)return
+ if(replay19.gorge){
+  scene.remove(replay19.g);player.group.visible=view!==2||!fp
+  replay19=null;$('kill19').hidden=true;impact16=null;keys={};cancelShot();return
+ }
  let r=replay19;advance19(10,r.world);r.ball.material.dispose();r.mark.material.dispose();r.line.geometry.dispose();r.line.material.dispose()
  replay19=null;$('kill19').hidden=true;impact16=null;keys={};cancelShot()
 }
 function render19(dt){
+ if(replay19.gorge){renderGorge49(dt);return}
  let {world,camera,g,p,info,ball,mark,line}=replay19,t=replay19.t+=dt
  let k=clamp(t/1.65,0,1),out=clamp((t-2.1)/.8,0,1)
  let side=info.dir.clone();side.y=0;if(side.lengthSq()<.001)side.z=1
@@ -1914,7 +2148,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   48',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   49',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')

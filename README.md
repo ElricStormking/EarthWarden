@@ -1,6 +1,14 @@
-# EarthWarden · Riverfront V48 Prototype
+# EarthWarden · Riverfront V49 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+
+## V49 深河谷與機甲推擠
+
+[南路石橋與河谷](docs/gorge49.jpg) · [斷橋後的缺口](docs/broken49.jpg) · [墜谷回放](docs/fall49.jpg)
+
+- **辨識危險**　黃黑警示線標出崖緣，谷底水面低於地面 42 公尺。步行會停在岸邊。地面通道仍是北路淺灘、中路主橋和南路石橋，石橋中斷後只剩前兩條。
+- **把敵機擠下去**　讓對方背向河谷，貼身向前走，或用 **F** 正面衝撞。敵機也能把玩家擠下崖。原地接觸不會觸發推擠。
+- **落點決定存亡**　機甲落進河谷就會摔毀，滿血、舉盾也一樣。玩家可按空白鍵略過墜谷回放，回基地繼續本局。推進跳若能完整飛越河谷並落在對岸，仍能存活。一般屋頂走落到安全地面不扣血。
 
 ## V48 直接走下屋頂
 
@@ -125,7 +133,7 @@ R4 前方的機修廠降至 7 公尺。沿中路往紅方基地推進時，站�
 ## 開發與驗證
 
 - `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js` 和 `frontline.js` 打包至 `index.html`。
-- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)、[屋頂跳躍測試](tests/jump.cjs)、[高點跳離與步行碰撞測試](tests/contact.cjs)、[脫困與瞄準測試](tests/recovery-scope.cjs)、[矮牆與低矮建物測試](tests/surfaces.cjs) 及 [步行離開頂面測試](tests/walk-off.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
+- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)、[屋頂跳躍測試](tests/jump.cjs)、[高點跳離與步行碰撞測試](tests/contact.cjs)、[脫困與瞄準測試](tests/recovery-scope.cjs)、[矮牆與低矮建物測試](tests/surfaces.cjs)、[步行離開頂面測試](tests/walk-off.cjs) 及 [河谷與推擠測試](tests/gorge.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
 - [戰鬥設計與驗收](docs/Combat.md) 記錄單位、波次與測試數值。[美術設定集 0.10.2](docs/Mech_Art_Bible_v0.10.2.html) 保留機甲尺度、鏡位及造型參考。
 
 ## 歷史版本紀錄

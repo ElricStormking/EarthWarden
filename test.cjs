@@ -2,6 +2,6 @@ const fs = require('node:fs')
 const read = name => fs.readFileSync(name, 'utf8')
 const [harness, checks] = read('tests/regression.cjs').split('// GAME SOURCE')
 const source = [harness, read('game.js'), read('waves.js'), read('frontline.js')].join('\n')
-for (const suite of [checks + '\n' + read('tests/waves.cjs'), read('tests/frontline.cjs'), read('tests/towers.cjs'), read('tests/midlane.cjs'), read('tests/roofs.cjs'), read('tests/jump.cjs'), read('tests/contact.cjs'), read('tests/recovery-scope.cjs'), read('tests/surfaces.cjs'), read('tests/walk-off.cjs')]) {
+for (const suite of [checks + '\n' + read('tests/waves.cjs'), read('tests/frontline.cjs'), read('tests/towers.cjs'), read('tests/midlane.cjs'), read('tests/roofs.cjs'), read('tests/jump.cjs'), read('tests/contact.cjs'), read('tests/recovery-scope.cjs'), read('tests/surfaces.cjs'), read('tests/walk-off.cjs'), read('tests/gorge.cjs')]) {
   new Function('require', source + '\n' + suite)(require)
 }
