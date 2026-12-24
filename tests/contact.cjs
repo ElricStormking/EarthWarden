@@ -50,8 +50,12 @@ function drop45(o,i,edge=false,boost=false,fps=60){
  player.x=o.south?o.x:o.entry+o.dir*4
  player.z=o.south?o.entry+o.run+9:o.edge+o.span+5
  keys={w:true}
- if(edge)for(let k=0;k<fps*2;k++)tick(1/fps)
- assert.equal(elevation42(player),o.height,'walk guard')
+ if(edge)for(let k=0;k<fps*2;k++){
+  const dx=-Math.sin(yaw)*Math.max(1,8/fps),dz=-Math.cos(yaw)*Math.max(1,8/fps)
+  if(floor42(player.x+dx,player.z+dz)<o.height)break
+  tick(1/fps)
+ }
+ assert.equal(elevation42(player),o.height,'launch before rim')
  keys.shift=boost;action(' ')
  let maxMove=0,high=0
  for(let k=0;k<fps*5;k++){
@@ -82,4 +86,4 @@ for(const o of posts42){
  assert.equal(elevation42(player),o.height)
  assert.equal(below.hp,36)
 }
-console.log('High-point guard, outward jumps, vertical jumps, no aerial stomp or fall damage OK')
+console.log('High-point rim, outward jumps, vertical jumps, no aerial stomp or fall damage OK')

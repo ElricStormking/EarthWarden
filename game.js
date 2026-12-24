@@ -115,13 +115,81 @@ function fit47(o){
   player.z=clamp(player.z,o.z-o.depth/2+inset,o.z+o.depth/2-inset)
  }
 }
+// Only actual movement can start a fall. Camera lean and path probes must
+// never detach the player from a roof. Use the visible edge, not the AI grid.
+function open48(x,z,h){
+ if(x<=3||x>=797||z<=3||z>=437||broken&&x>=343&&x<=457&&z>=337&&z<=383)return false
+ if(drill&&!inDrill(x,z,3)||floor42(x,z)>h+1e-6)return false
+ for(const o of solids47){
+  if(o.height<=h||!onRoof43(o,x,z)||o.bottom&&h+9<=o.bottom)continue
+  if(posts42.some(p=>p.id===o.id))continue
+  return false
+ }
+ return true
+}
+function step48(x,z,avoidVehicle=true){
+ const u=player,h=elevation42(u)
+ if(h>0&&!flight43){
+  const top=deck43,below=floor42(x,z)
+  if(top&&onRoof43(top,x,z))return true
+  if(!top&&below>0&&Math.abs(below-h)<=Math.max(1.5,1.4*Math.hypot(x-u.x,z-u.z)))return true
+  if(!open48(x,z,h))return false
+  // A higher face across a slot narrower than the hull leaves no place
+  // to descend. Check only ahead of the moving foot, never along the rim.
+  if(top){
+   const dx=Math.sign(x-u.x),dz=Math.sign(z-u.z)
+   for(let i=.5;i<=6;i+=.5){
+    const a=x+dx*i,b=z+dz*i
+    if(legal(a,b))break
+    if(!open48(a,b,h))return false
+    if(roofAt43(a,b))break
+   }
+  }
+  const next=roofAt43(x,z)
+  if(next&&next.height===h){deck43=next;return true}
+  // Keep walking through the foot of a ramp.
+  if(!top&&h<=1.5&&walk42(u,x,z))return true
+  flight43={fall:true,launchRoof:top,safe:{x:u.x,z:u.z,deck:top}}
+  deck43=null;jump=h;vy=0
+  return true
+ }
+ return walk42(u,x,z)&&(!avoidVehicle||jump>6||!touchesVehicle(x,z))
+}
+function fall48(dt){
+ const f=flight43,{x,z}=player
+ if(f.slide){slide45(f,dt);return}
+ const prev=jump
+ jump+=vy*dt-16*dt*dt;vy-=32*dt
+ // A lower ledge can support the feet beside a gap too narrow to stand in.
+ const next=roofAt43(x,z)||(!legal(x,z)&&roofAt43(x,z,1.5))
+ if(next&&(next!==f.launchRoof||onRoof43(next,x,z))&&prev>=next.height&&jump<=next.height){land43(next);return}
+ const h=floor42(x,z)
+ if(h&&prev>=h&&jump<=h){land43(null);return}
+ if(legal(x,z))f.safe={x,z}
+ if(jump>0)return
+ if(legal(x,z)){land43(null);return}
+ // The walkable ground starts a few metres beyond many visible walls.
+ // Finish that clearance smoothly, without catching the old roof again.
+ const clear=(a,b)=>{
+  const n=Math.ceil(Math.hypot(a-x,b-z)*3)
+  for(let i=1;i<n;i++)if(!open48(x+(a-x)*i/n,z+(b-z)*i/n,0))return false
+  return true
+ }
+ const near=clearLanding45(x,z,12)
+ f.slide=near&&clear(near.x,near.z)?near:clearLanding45(x,z,30,clear)||near||f.safe
+ jump=Math.min(.04,Math.max(1e-6,prev))
+ slide45(f,dt)
+}
 function roofStep43(x,z){
- if(deck43){
-  // A glancing touchdown may start inside the safety rim. Allow walking
-  // inward from that exact point instead of shifting the mech on contact.
-  const o=deck43,dx=player.x-o.x,dz=player.z-o.z
-  const edge=o.round?o.width/2-Math.hypot(dx,dz):Math.min(o.width/2-Math.abs(dx),o.depth/2-Math.abs(dz))
-  return onRoof43(o,x,z,-Math.min(rim47(o),Math.max(0,edge-1e-7)))
+ if(deck43)return onRoof43(deck43,x,z)||open48(x,z,deck43.height)
+ if(flight43?.fall){
+  if(!open48(x,z,jump))return false
+  // Keep the last clear foothold when hitting the next wall on descent.
+  if(legal(player.x,player.z)&&!legal(x,z)&&!floor42(x,z)){
+   const near=roofAt43(x,z,4.5)
+   if(!near||near.height>jump)return false
+  }
+  return true
  }
  if(!flight43)return false
  if(flight43.post)return postAir45(x,z)
@@ -142,7 +210,7 @@ function roofStep43(x,z){
  return legal(x,z)
 }
 function roofApproach44(u){
- if(!flight43||flight43.post)return
+ if(!flight43||flight43.post||flight43.fall)return
  const o=roofAt43(u.x,u.z,4.5)
  if(!o||jump<o.height||flight43.launchRoof===o)return
  // Ground collision has removed the inward speed. Allow the player to clear
@@ -203,12 +271,12 @@ function settlePost45(){
  }
  land43(null)
 }
-function clearLanding45(x,z,radius){
+function clearLanding45(x,z,radius,reachable=null){
  let best=null,d=Infinity
  for(let a=Math.round(x)-radius;a<=Math.round(x)+radius;a++)
   for(let b=Math.round(z)-radius;b<=Math.round(z)+radius;b++){
    const gap=(a-x)**2+(b-z)**2
-   if(gap<d&&legal(a,b)){best={x:a,z:b};d=gap}
+   if(gap<d&&legal(a,b)&&(!reachable||reachable(a,b))){best={x:a,z:b};d=gap}
   }
  return best
 }
@@ -260,13 +328,13 @@ function land43(o){
  deck43=o||null
  if(o){
   // Settle the feet inside the rim, including a glancing landing.
-  if(!flight43?.post||!onRoof43(o,player.x,player.z))fit47(o)
+  if(!(flight43?.post||flight43?.fall)||!onRoof43(o,player.x,player.z))fit47(o)
  }
  jump=vy=0
  flight43=null
  recover=time+.14
  // Brake at roof contact so a boosted approach does not skid across the deck.
- velocity.clampLength(0,o?5:!empty35&&!raised35&&keys.shift&&keys.w?28:8)
+ velocity.clampLength(0,o?0:!empty35&&!raised35&&keys.shift&&keys.w?28:8)
 }
 function settle43(){
  if(flight43.post){settlePost45();return}
@@ -279,6 +347,7 @@ function settle43(){
  }else land43(null)
 }
 function leap43(dt,target){
+ if(flight43.fall){fall48(dt);return}
  if(flight43.post){descend45(dt);return}
  const f=flight43,{x,z}=player
  const above=roofAt43(x,z)
@@ -311,6 +380,12 @@ function leap43(dt,target){
   land43(above)
   return
  }
+ // A jump beyond the launch lip is a descent, even inside its ground mask.
+ if(f.launchRoof&&jump<f.launchRoof.height&&!onRoof43(f.launchRoof,x,z)){
+  f.fall=true
+  if(jump<=0)fall48(0)
+  return
+ }
  // Resolve the ground grid's clearance strip outside a wall. A mech that
  // misses the lip returns to the last clear position instead of entering it.
  const near=roofAt43(x,z,4.5)
@@ -325,7 +400,7 @@ function leap43(dt,target){
  }else if(jump<=1e-7)land43(null)
 }
 function roofHint43(){
- if(deck43)return deck43.id+' '+(deck43.building?'屋頂':deck43.model)+' '+deck43.height+' m · 朝外按空白跳離　'
+ if(deck43)return deck43.id+' '+(deck43.building?'屋頂':deck43.model)+' '+deck43.height+' m · 直接走出邊緣即可落下　'
  if(flight43?.post)return (vy<0?'下降 ':'跳躍 ')+'高度 '+jump.toFixed(1)+' m　'
  if(flight43)return (flight43.lift?'推進跳躍 ':'跳躍 ')+jump.toFixed(1)+' m　'
  if(lab&&!lane14)return ''
@@ -467,7 +542,7 @@ function postHint42(){
   if(s>0&&s<=o.length&&v>=0&&v<=o.breadth){
    const h=elevation42(player)
    const hint=h<o.height?'':o.south?' · 主橋在'+(o.team?'西南':'東南'):v<o.span?' · 往南繞至側翼':' · 往'+(o.team?'西':'東')+'側黃框'
-   return label+(o.south?(h===o.height?' 山頂 ':' 上坡 '):(h===o.height?' 屋頂 ':' 階梯 '))+h.toFixed(1)+' m'+hint+(h===o.height?' · 朝外＋空白跳下':'')+'　'
+   return label+(o.south?(h===o.height?' 山頂 ':' 上坡 '):(h===o.height?' 屋頂 ':' 階梯 '))+h.toFixed(1)+' m'+hint+(h===o.height?' · 可直接走下':'')+'　'
   }
   if(d<35)return label+' 入口 '+Math.round(d)+' m · 朝'+(o.south?'南':o.dir>0?'東':'西')+(o.south?'上山　':'登樓　')
  }
@@ -734,7 +809,8 @@ for(let f of fx)if((f.age-=dt)<=0){scene.remove(f.l);f.l.geometry.dispose()}fx=f
 for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
 if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*dt/(Math.hypot(x,z)||1)
 const wasAir=jump>0||vy!==0,wasRam=!!burst?.ram,right45=x,back45=z
-if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?20:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(walk42(u,u.x+x*s,u.z))u.x+=x*s;if(walk42(u,u.x,u.z+z*s))u.z+=z*s
+if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?20:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(flight43?.fall)fall48(dt)
+if(!flight43?.slide){if(step48(u.x+x*s,u.z,false))u.x+=x*s;if(step48(u.x,u.z+z*s,false))u.z+=z*s}
 let theta=Math.atan2(aim.x-u.x,aim.z-u.z);u.group.rotation.y=theta
 cancelShot()}
 contact45(right45,back45,wasAir&&!jump&&!vy,wasRam)}
@@ -955,9 +1031,9 @@ function maneuver(dt,target){
  result=ramMsg;until=time+1;flashAt(new Vec(x,4,z),2,0xffae44)
  }
  burst.left=0;break}
- if(!walk42(u,x,z)||!ram&&touchesVehicle(x,z)){burst.left=0;break}
+ if(!step48(x,z,!ram)){burst.left=0;break}
  u.x=x;u.z=z;step-=s;burst.left-=s
- if(ram&&ramUnits(dir)){burst.left=0;break}
+ if(flight43||ram&&ramUnits(dir)){burst.left=0;break}
  }
  if(burst.left<1e-5){burst=null;recover=time+(ram?.55:.15)}
  }else if(time>=recover){
@@ -973,7 +1049,7 @@ function maneuver(dt,target){
  let n=Math.max(1,Math.ceil(velocity.length()*dt/.3))
  for(let i=0;i<n;i++)for(let k of ['x','z']){let delta=velocity[k]*dt/n
   const x=u.x+(k==='x'?delta:0),z=u.z+(k==='z'?delta:0)
-  if(walk42(u,x,z)&&(jump>6||deck43||!touchesVehicle(x,z)))u[k]+=delta
+  if(step48(x,z))u[k]+=delta
   else{
    if(flight43&&delta)flight43.wall=roofAt43(x,z,4.5)
    velocity[k]=0
@@ -1838,7 +1914,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   47',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   48',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
@@ -1916,7 +1992,7 @@ function drawRange42(ridge){
   for(const [i,[c,s]] of [['#baf671','普通跳上'],['#59e2b9','推進跳上'],['#ebbbc0','×  高樓封閉'],[gold,'狙擊高點'],[white,'固定入口']].entries()){
    rect(55+160*i,547,11,11,c);label(68+160*i,547,s,13,c,'left')
   }
-  label(50,575,'朝矮樓移動，按空白起跳，上升時按 Shift 增高。往屋緣走再跳離。山頂與兵工廠須由白圈入口登高。',12,muted,'left')
+  label(50,575,'朝矮樓移動，按空白起跳，上升時按 Shift 增高。可直接走下屋頂。山頂與兵工廠須由白圈入口登高。',12,muted,'left')
  }else{
  for(const [i,[c,s]] of [[blue,'藍方可直射'],[red,'紅方可直射'],[white,'雙方可直射'],['#83959c','無法直射']].entries()){
   const x=50+i*132

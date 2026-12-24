@@ -11,7 +11,7 @@ function climb42(o){
 }
 function rear42(o){
  yaw=-Math.PI;run42(125,{w:true});run42(54)
- yaw=o.dir*Math.PI/2;run42(368,{w:true});run42(50)
+ yaw=o.dir*Math.PI/2;run42(348,{w:true});run42(50)
 }
 function shot42(x,z,glancing=false){
  Object.assign(rival,{x,z,hp:900});restore26(rival);reset17()
@@ -57,7 +57,7 @@ for(const o of posts42){
  }
  // Turn around and retrace the approach, including the rear rooftop corner.
  if(!o.south){
-  yaw=-o.dir*Math.PI/2;run42(360,{w:true});run42(55)
+  yaw=-o.dir*Math.PI/2;run42(340,{w:true});run42(55)
   yaw=0;run42(125,{w:true});run42(55)
  }
  yaw=o.south?0:o.dir*Math.PI/2

@@ -46,7 +46,12 @@ for(const fps of [10,30,60,120])for(const o of roofs43){
   assert(rival.hp<900,o.id+' shot')
  }
  yaw=dir*Math.PI/2+Math.PI;keys={w:true}
- for(let i=0;i<fps*4;i++)tick(1/fps)
+ // Approach the edge, then jump before walking off it.
+ for(let i=0;i<fps*6;i++){
+  const remaining=dir%2?o.width/2-Math.abs(player.x-o.x):o.depth/2-Math.abs(player.z-o.z)
+  if(remaining<=1.8)break
+  tick(1/fps)
+ }
  assert.equal(deck43,o)
  action(' ')
  for(let i=0;i<fps*3;i++)tick(1/fps)
@@ -96,7 +101,10 @@ function wallJump44(o,dir,fps,hold,spawn=false){
  if(!hold&&o.height>9)input44('Shift')
  input44(' ');input44(' ',false)
  if(!hold)input44('Shift',false)
- for(let i=0;i<fps*2.5;i++)tick(1/fps)
+ for(let i=0;i<fps*2.5;i++){
+  tick(1/fps)
+  if(deck43){input44('w',false);input44('Shift',false)}
+ }
  assert.equal(deck43?.id,o.id,'wall climb '+o.id+' '+fps+' hold '+hold)
  assert.equal(player.group.position.y,o.height)
 }
