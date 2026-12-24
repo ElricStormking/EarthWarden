@@ -46,7 +46,7 @@ if(typeof location!=='undefined'&&$('hangar51').showModal){
     card.className='mech51';card.dataset.frame=id
     card.style.setProperty('--tone', '#'+s.paint.toString(16).padStart(6,'0'))
     const stats=[['機體 HP',s.hp],['盾牌',s.shield],['主武器',s.range+' m'],['偵測',s.scan+' m'],['步速',s.walk+' m/s']]
-    card.innerHTML='<div class="portrait51"><span class="role51">'+s.role+'</span><img alt="" src="'+portraits[id]+'"></div><div class="body51"><strong>'+s.name+'</strong><span>'+s.text+'</span><span class="gear51">1 '+s.secondary+'　2 '+s.primary+'</span>'+stats.map(([k,v])=>'<div class="stat51">'+k+'<em>'+v+'</em></div>').join('')+'</div>'
+    card.innerHTML='<div class="portrait51"><span class="role51">'+s.role+'</span><img alt="" src="'+portraits[id]+'"></div><div class="body51"><strong>'+s.name+'</strong><span>'+s.text+'</span><span class="gear51">1 '+s.secondary+'　2 '+s.primary+'<br>3 '+s.melee+'</span>'+stats.map(([k,v])=>'<div class="stat51">'+k+'<em>'+v+'</em></div>').join('')+'</div>'
     card.onclick=()=>select(id)
     cards.append(card)
    }

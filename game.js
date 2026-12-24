@@ -565,10 +565,10 @@ function leap43(dt,target){
  if(above&&jump>=above.height)f.safe={x,z,deck:above}
  else if(legal(x,z))f.safe={x,z,deck:null}
  // One additional 9 m of potential altitude during ascent, never stack thrust.
- if(!f.lift&&vy>0&&(keys.shift||f.wantLift)&&!empty35&&energy35>=12&&!raised35&&!keys.c&&mobility26(player)===1){
+ if(!f.lift&&vy>0&&(keys.shift||f.wantLift)&&!empty35&&energy35>=liftCost52&&!raised35&&!keys.c&&mobility26(player)===1){
   f.lift=true
   vy=Math.sqrt(vy*vy+2*32*9)
-  spend43(12)
+  spend43(liftCost52)
  }
  f.wantLift=false
  const prev=jump
@@ -619,7 +619,7 @@ function roofHint43(){
  const o=roofAt43(player.x,player.z,15)
  if(!o)return ''
  if(o.bottom&&onRoof43(o,player.x,player.z))return '室內 · 先離開屋簷　'
- if(o.height>9&&(empty35||energy35<12))return o.model+' '+o.height+' m · 推進能量不足，等待回充　'
+ if(o.height>9&&(empty35||energy35<liftCost52))return o.model+' '+o.height+' m · 推進能量不足，等待回充　'
  return o.id+' '+(o.building?'屋頂':o.model)+' '+o.height+' m · '+(o.height>9?'Shift＋空白':'空白')+' 跳上　'
 }
 
@@ -805,18 +805,20 @@ const frames51={
   role:'遠程直射',text:'重砲瞄準時散布縮至三分之一。從高點封鎖橋面。'},
  scout:{name:'輕型偵察',hp:700,shield:360,walk:11,boost:35,range:280,light:260,scan:440,paint:0x55ecc1,plate:0x509289,
   role:'輕裝機動',text:'移動最快，視野最遠。看見的敵人可供友軍榴彈砲定位。'},
- tank:{name:'重型機甲',reload:3.6,hp:1350,shield:900,walk:6,boost:22,range:210,light:180,scan:150,paint:0xffb550,plate:0x92866a,
-  role:'前線防禦',text:'裝甲減免約 25% 火力傷害。依靠友軍回報接近敵人。'},
+ tank:{name:'重型機甲',reload:3.6,hp:1350,shield:900,walk:6,boost:22,range:150,light:180,thrust:1.5,damage:1.6,report:310,scan:150,paint:0xffb550,plate:0x92866a,
+  role:'前線防禦',text:'火力減傷 25%，推進耗能多 50%。靠友軍偵察近身強攻。'},
  mortar:{name:'重砲型',blast:9,direct:185,splash:120,reload:4.5,hp:850,shield:480,walk:7,boost:25,range:380,light:230,scan:240,paint:0xb3a3ff,plate:0x8584aa,
   role:'間接火力',text:'右鍵俯瞰，滑鼠上下調距。榴彈越過掩體打擊小隊。'}
 }
 for(const [id,spec] of Object.entries(frames51)){
+ spec.melee=id==='tank'?'雙手流星錘':'動力刀'
  spec.secondary=id==='scout'?'速射砲':'輕砲'
  spec.primary=({standard:'重砲',scout:'短管砲',tank:'攻堅砲',sniper:'狙擊砲',mortar:'榴彈砲'})[id]
 }
 const requested51=typeof location==='undefined'?null:new URLSearchParams(location.search).get('frame')
 const model51=Object.hasOwn(frames51,requested51)?requested51:'standard'
 const frame51=frames51[model51]
+const boostDrain52=20*(frame51.thrust||1),liftCost52=12*(frame51.thrust||1)
 const range42=frame51.range
 function reach51(big){return big?frame51.range:frame51.light}
 function resist51(damage){return model51==='tank'?Math.round(damage*.75):damage}
@@ -900,7 +902,7 @@ let result='',until=0
 // Reports contain bearing and range, not an unrestricted through-wall view.
 function alliedReport51(){
  if(lab||!(model51==='tank'||model51==='mortar'))return null
- const limit=frame51.range+100
+ const limit=frame51.report||frame51.range+100
  const targets=units.filter(b=>b.t&&b.hp>0&&!b.site&&dist(player,b)>sensor28(player)&&dist(player,b)<limit)
  targets.sort((a,b)=>dist(player,a)-dist(player,b))
  for(const b of targets){
@@ -930,7 +932,7 @@ function feedback(){
  $('light14').textContent='1 '+frame51.secondary
  let d=Math.round(indirect51()?dist(player,target51()):scoped46?muzzle46().distanceTo(aim):dist(player,aim)),cd=Math.max(0,player.cd)
  $('moves').hidden=view!==2;$('moves').textContent=moveText(); $('hud').hidden=view!==2
- $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠 · Y 連續轉向')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?(indirect51()?'榴彈砲 · 右鍵俯瞰 · 上下調距':frame51.primary+(scoped46?' · 狙擊 2×':ads?' · 中鍵或左 Alt 2×':'')):frame51.secondary+' '+ammo17+'/'+capacity51)+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>reach51(heavy)?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
+ $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠 · Y 連續轉向')+' · '+(sword23?(armed24?frame51.melee:'徒手拳擊'):heavy?(indirect51()?'榴彈砲 · 右鍵俯瞰 · 上下調距':frame51.primary+(scoped46?' · 狙擊 2×':ads?' · 中鍵或左 Alt 2×':'')):frame51.secondary+' '+ammo17+'/'+capacity51)+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>reach51(heavy)?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
  $('hud').style.borderImage='linear-gradient(to right,#61ffd1 '+(Math.max(0,100-100*cd/(heavy?(frame51.reload||3):ammo17?gap17:reload17)))+'%,#425969 0) 1'
  $('dot').style.color=time<until&&result.startsWith('命中')?'#ff9260':cd>0?'#ffd283':'#73ffce'
 }
@@ -1142,7 +1144,7 @@ for(let f of fx)if((f.age-=dt)<=0){scene.remove(f.l);f.l.geometry.dispose()}fx=f
 for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
 if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*dt/(Math.hypot(x,z)||1)
 const wasAir=jump>0||vy!==0,wasRam=!!burst?.ram,right45=x,back45=z
-if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?20:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(flight43?.fall)fall48(dt)
+if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?boostDrain52:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(flight43?.fall)fall48(dt)
 if(!flight43?.slide){move50(u.x+x*s,u.z,false);move50(u.x,u.z+z*s,false)}
 let theta=Math.atan2(aim.x-u.x,aim.z-u.z);u.group.rotation.y=theta
 cancelShot()}
@@ -1313,7 +1315,7 @@ function fly(dt){
  through35=absorb35(s.h?270:108);flashAt(r.p,1.4,0x71eaff)
  }
  if(!through35){msg=dur35?'盾牌格擋':'盾牌破碎';incoming16(-s.axis.x,-s.axis.z,0,msg)}else if(b){
- const factor=s.u!==player?1:s.h?(model51==='tank'?1.24:model51==='scout' ? .8 : 1):model51==='scout' ? .7 : 1
+ const factor=s.u!==player?1:s.h?(frame51.damage||(model51==='scout' ? .8 : 1)):model51==='scout' ? .7 : 1
  let loss=Math.round((s.h?125:60)*factor)
  if(b.type==='mech'){
  let part=r.face.object,zone=part.userData.zone
@@ -1489,7 +1491,7 @@ function drive(dt,x,z){
  const blocked=(!lab||lane14)&&velocity.lengthSq()<1&&!!roofAt43(u.x,u.z,5)
  if(blocked)boost30=false
  const usingBoost=boost30||(!empty35&&keys.shift&&!keys.c&&!keys.q&&!keys.e&&mobility26(player)===1&&(x||z)&&!burst&&!cut23)
- power35(dt,raised35?10:usingBoost&&!blocked?20:0)
+ power35(dt,raised35?10:usingBoost&&!blocked?boostDrain52:0)
  power30+=((boost30?Math.min(1,velocity.length()/19):0)-power30)*(1-Math.exp(-dt*11))
  turnStance(dt)
  u.group.rotation.y=yaw+Math.PI
@@ -1905,7 +1907,7 @@ function sync17(){
  if(!ammo17&&time+1e-8>=lightAt17)ammo17=capacity51
  player.cd=Math.max(0,(sword23?next23:heavy?heavyAt17:lightAt17)-time-1e-8)
 }
-function label17(){if(!usable26())return "手臂損毀";if(sword23)return stage23===3&&time<next23?(armed24?'重斬收招':'重拳收招'):stage23+' / 3';
+function label17(){if(!usable26())return "手臂損毀";if(sword23)return stage23===3&&time<next23?(armed24?(flail52?'重錘收招':'重斬收招'):'重拳收招'):stage23+' / 3';
  if(!player.cd)return '就緒'
  if(!heavy&&ammo17&&player.cd<=gap17)return '連射'
  return (heavy?'裝填 ':'換彈 ')+(Math.ceil(player.cd*10)/10).toFixed(1)+'s'
@@ -2034,29 +2036,31 @@ mesh(0,0,1.4,1.4,.32,.27,0xf8a640,box,blade23)
 mesh(0,0,4.55,.66,.18,6.2,0x415872,box,blade23)
 const edge23=mesh(-.32,0,4.7,.2,.22,6.3,0x6cffff,box,blade23)
 edge23.material=new T.MeshBasicMaterial({color:0x6cffff})
-function clear23(){stage23=queue23=0;cut23=null;blade23.visible=false;for(let f of fists24)f.visible=false}
+function clear23(){if(flail52)flail52.rig.visible=false;stage23=queue23=0;cut23=null;blade23.visible=false;for(let f of fists24)f.visible=false}
 function equip23(on){setScope46(false);clear23();sword23=on;fire=tap=false;player.gun.visible=!on&&!!player.parts[5];sync17()}
-$('lab23').onclick=()=>{setupLab();lab23=true;shade=0;$('leaves').textContent='空地';rival.x=armed24?370:367;$('pilot').click();equip23(true)}
+$('lab23').onclick=()=>{setupLab();lab23=true;shade=0;$('leaves').textContent='空地';rival.x=armed24?(flail52?375:370):367;$('pilot').click();equip23(true)}
 function press23(){if(keys.shield||raised35)return;if(!usable26())return;
  if(burst||jump||vy||time<recover||stage23===3&&time<next23)return
  if(time>=expires23)stage23=0
  if(stage23+queue23<3)queue23++
 }
 function slash23(dt){
- if(raised35){clear23();return}if(!sword23||!usable26())return
+ if(raised35||sword23&&!usable26()){clear23();return}if(!sword23)return
+ const hammer=!!flail52&&armed24
  if(!queue23&&time>=expires23)stage23=0
  if(queue23&&time>=next23&&!burst&&!jump&&time>=recover){
  queue23--;stage23++;let big=stage23===3
- next23=time+(big?.93:.46);expires23=time+(big?.93:1.05)
- cut23={age:0,dir:new Vec(0,0,-1).applyAxisAngle(upAxis,yaw),angle:yaw,big,sign:stage23===2?-1:1,done:false}
+ next23=time+(hammer?(big?1.16:.74):(big?.93:.46))
+ expires23=time+(hammer?(big?1.16:1.4):(big?.93:1.05))
+ cut23={age:0,impact:hammer?(big?.49:.34):(big?.31:.21),dir:new Vec(0,0,-1).applyAxisAngle(upAxis,yaw),angle:yaw,big,sign:stage23===2?-1:1,done:false}
  player.exposed=time+3;velocity.set(0,0,0)
  }
- const c=cut23;blade23.visible=armed24
+ const c=cut23;blade23.visible=armed24&&!hammer
  let theta=1.05,lift=0,tilt=-.35
  if(c){
  let old=c.age;c.age+=dt
- let k=clamp(c.age/(c.big?.31:.21),0,1)
- let step=6*mobility26(player)*(k-clamp(old/(c.big?.31:.21),0,1))
+ let k=clamp(c.age/c.impact,0,1)
+ let step=6*mobility26(player)*(k-clamp(old/c.impact,0,1))
  while(step>1e-7){
  let s=Math.min(.1,step),x=player.x+c.dir.x*s,z=player.z+c.dir.z*s
  if(!drill&&Math.hypot(rival.x-x,rival.z-z)<Math.min(5.8,dist(player,rival)))break
@@ -2065,23 +2069,24 @@ function slash23(dt){
  }
  lift=Math.sin(k*Math.PI)
  const swing=clamp((k-.45)/.55,0,1)
- theta=c.sign*(1.35-1.32*swing-1.2*clamp((c.age-(c.big?.31:.21))/.14,0,1))
+ theta=c.sign*(1.35-1.32*swing-1.2*clamp((c.age-c.impact)/.14,0,1))
  tilt=c.big?-.95+1.12*swing:-.18+.28*swing
  if(k===1&&!c.done){
  c.done=true;let n=0
  for(let b of units){
  if(b.t===player.t||b.hp<=0||b.y>8||lab&&(drill?!b.role:b!==rival))continue
  let d=dist(player,b)
- if(elevation42(player)>6&&!b.air||d>(b.type==='mech'?(armed24?10:7):(armed24?8:4)+b.r)||(b.x-player.x)*c.dir.x+(b.z-player.z)*c.dir.z<(armed24?.5:.766)*d||!clear(player,b,b.role?Math.min(5,b.height):b.route?2:5))continue
+ if(elevation42(player)>6&&!b.air||d>(b.type==='mech'?(hammer?15:armed24?10:7):(hammer?13:armed24?8:4)+b.r)||(b.x-player.x)*c.dir.x+(b.z-player.z)*c.dir.z<(armed24?.5:.766)*d||!clear(player,b,b.role?Math.min(5,b.height):b.route?2:5))continue
  let loss=Math.min(b.hp,armed24?(c.big?400:250):(c.big?300:150));b.hp-=loss;n++
  let p=new Vec(b.x,b.role?b.y+b.height/2:b.route?1.6:5,b.z);flashAt(p,c.big?2.4:1.3,0xffb53e);pop14(p,loss)
  }
  if(n)sound14(c.big?'ram':'hit')
- result=(armed24?(c.big?'重斬':'斬擊'):(c.big?'重拳':'拳擊'))+(n?' 命中':' 落空');until=time+.5
+ result=(hammer?(c.big?'重錘':'錘擊'):armed24?(c.big?'重斬':'斬擊'):(c.big?'重拳':'拳擊'))+(n?' 命中':' 落空');until=time+.5
  }
- if(c.age>(c.big?.65:.42))cut23=null
+ if(c.age>(hammer?1.93*c.impact:c.big?.65:.42))cut23=null
  }
  let a=c?c.angle:yaw
+ if(hammer){poseFlail52(c,a);return}
  blade23.position.set(1.6,5.4-duck-drop27(player)+lift*.6+elevation42(player)+jump,-1.4).applyAxisAngle(upAxis,a).add(new Vec(player.x,0,player.z))
  blade23.rotation.set(tilt,a+Math.PI+theta,0,'YXZ')
  pose24(c,a)
@@ -2090,6 +2095,85 @@ function slash23(dt){
 }
 
 let armed24=true
+// The mace and both forearms share the same grip points. Local -Z is forward.
+// Only the heavy chassis needs this mesh. Attach it to the scene so it can
+// also be seen in first person, without adding hitboxes to the player.
+function makeFlail52(){
+ const rig=new T.Group(),head=new T.Group(),steel=0x637989,gold=0xffac39
+ const add=(parent,geometry,color)=>mesh(0,0,0,1,1,1,color,geometry,parent)
+ const rod=add(rig,new T.CylinderGeometry(.17,.19,1,10),0x303e48)
+ const arms=[-1,1].map(side=>{
+  const hand=mesh(0,0,0,.87,.84,.85,0x182732,box,rig)
+  const arm=mesh(0,0,0,.96,1,1,0xa68554,box,rig)
+  const cuff=add(rig,new T.CylinderGeometry(.55,.55,.36,10),gold)
+  return {side,hand,arm,cuff}
+ })
+ const ring=new T.TorusGeometry(.21,.079,6,12)
+ const chain=Array.from({length:15},(_,i)=>add(rig,ring,i%2?0xb6c4c7:steel))
+ add(head,new T.DodecahedronGeometry(1.13,0),0x344758)
+ add(head,new T.TorusGeometry(1.03,.095,6,20),gold).rotation.x=Math.PI/2
+ const spike=new T.ConeGeometry(.24,.67,6)
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/3,v=new Vec(Math.sin(a),i<6?.59:-.59,Math.cos(a)).normalize()
+  const tip=add(head,spike,i%2?gold:0xc6d3d7)
+  tip.position.copy(v).multiplyScalar(1.23);tip.quaternion.setFromUnitVectors(upAxis,v)
+ }
+ rig.add(head);rig.visible=false;scene.add(rig)
+ return {rig,head,chain,arms,rod}
+}
+const flail52=model51==='tank'?makeFlail52():null
+function segment52(m,a,b){
+ const axis=b.clone().sub(a)
+ m.position.copy(a).lerp(b,.5)
+ m.scale.y=axis.length()
+ m.quaternion.setFromUnitVectors(upAxis,axis.normalize())
+}
+function poseFlail52(c,a){
+ const {rig,head,chain,arms,rod}=flail52
+ rig.visible=true
+ rig.position.set(player.x,elevation42(player)+jump-duck-drop27(player),player.z)
+ rig.rotation.y=a
+ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
+ const t=c?c.age/c.impact:0,side=c?.sign||1
+ const wind=smooth(t/.48),throwing=smooth((t-.48)/.52),follow=smooth((t-1)/.48)
+ const pull=smooth((t-1.32)/.6),extend=throwing*(1-pull)
+ const arc=side*(1.5*wind-1.5*throwing-1.23*follow)*(1-pull)
+ const raised=c?.big?wind*(1-throwing):0
+ const grip=new Vec(arc*.54,5.05+raised*1.12+extend*.3,-2.42-.57*extend)
+ const shaft=new Vec(.91-.68*extend,.24+raised*.5,-.34-.63*extend).normalize()
+ const tip=grip.clone().addScaledVector(shaft,1.68)
+ segment52(rod,grip.clone().addScaledVector(shaft,-1.49),tip)
+ for(const {side,hand,arm,cuff} of arms){
+  const elbow=new Vec(side*2,5.3,-1.1)
+  hand.position.copy(grip).addScaledVector(shaft,.72*side)
+  segment52(arm,elbow,hand.position)
+  cuff.quaternion.copy(arm.quaternion)
+  cuff.position.copy(hand.position).lerp(elbow,.28)
+ }
+ const angle=1.15*(1-wind+pull)+arc
+ const r=2.15+7.65*extend+wind*(1-throwing)*2
+ const y=2.04+(wind-throwing)*3.22+raised*3+extend*(c?.big?-.45:1.4)
+ head.position.set(tip.x*(1-extend)+Math.sin(angle)*r,y,tip.z-Math.cos(angle)*r)
+ head.rotation.set(t*2.7,angle,t*side*3)
+ const end=head.position.clone().lerp(tip,.075)
+ const n=clamp(Math.ceil(tip.distanceTo(end)/.63),5,chain.length)
+ const at=k=>{const p=tip.clone().lerp(end,k);p.y-=k*(1-k)*(1-extend)*2;return p}
+ for(let i=0;i<chain.length;i++){
+  const link=chain[i]
+  link.visible=i<n
+  if(!link.visible)continue
+  const lo=at(i/n),hi=at((i+1)/n)
+  segment52(link,lo,hi);link.scale.y*=2.85
+  if(i%2)link.rotateY(Math.PI/2)
+ }
+ if(c)rig10.rotation.y=-arc*.17
+}
+function meleeLabel52(){
+ $('equip24').textContent=(armed24?'卸下':'裝備')+frame51.melee
+ $('bladeTab').textContent=armed24?(flail52?'3 錘':'3 刀'):'3 拳'
+}
+meleeLabel52()
+
 const fists24=[-1,1].map(side=>{
  let f=new T.Group();scene.add(f);f.visible=false
  mesh(0,0,.95,1.1,1.15,2.2,0x253745,box,f)
@@ -2101,7 +2185,7 @@ function pose24(c,a){
  fists24.forEach((f,i)=>{
  f.visible=!armed24&&!!player.parts[i?5:3];if(armed24)return
  const side=i*2-1,active=c&&(c.sign===side||!player.parts[i?3:5])
- const t=active?c.age/(c.big?.31:.21):0
+ const t=active?c.age/c.impact:0
  const k=t<1?t*t:Math.max(0,1-(t-1)*1.45)
  f.position.set(side*(1.96-k*1.2),5.65-duck-drop27(player)+elevation42(player)+jump+k*(c?.big?1:.3)+(fp?1.25:0),-1.65-k*3.15).applyAxisAngle(upAxis,a).add(new Vec(player.x,0,player.z))
  f.rotation.set(-k*.12,a+side*.2,side*(1-k)*.3,'YXZ')
@@ -2110,14 +2194,13 @@ function pose24(c,a){
 $('equip24').onclick=()=>{
  if(cut23||replay19||paused||end)return
  armed24=!armed24;clear23()
- $('equip24').textContent=armed24?'卸下動力刀':'裝備動力刀'
- $('bladeTab').textContent=armed24?'3 刀':'3 拳'
+ meleeLabel52()
  if(lab23)$('lab23').click()
 }
 
 let lab26=false
 function mobility26(u){return (Number(u.parts[2]>0)+Number(u.parts[4]>0))*.5}
-function usable26(){return sword23?(armed24?player.parts[5]:player.parts[3]||player.parts[5]):player.parts[heavy?5:3]}
+function usable26(){return sword23?(armed24?(!flail52||player.parts[3])&&player.parts[5]:player.parts[3]||player.parts[5]):player.parts[heavy?5:3]}
 function restore26(u){u.lostAt29=null;u.drop27=0;u.legs.forEach(l=>{l.scale.y=1;l.position.y=4});
  u.parts=[0,216,270,216,270,216];if(u.rest27)pose27(u,0)
  u.group.traverse(m=>{if(m.isMesh&&m.userData.zone>=1)m.visible=true})
@@ -2298,7 +2381,7 @@ function arms35(){
 function hud35(){
  let side=off35()===5?1:-1,up=raised35&&canGuard35()&&keys.shield
  let has=dur35>0&&!!player.parts[off35()]
- shield35.visible=!!(view===2&&has&&!replay19&&!end&&(!fp||up)&&!(sword23&&!armed24&&!up))
+ shield35.visible=!!(view===2&&has&&!replay19&&!end&&(!fp||up)&&!(sword23&&(!armed24||flail52)&&!up))
  plates35.visible=!!up
  shield35.traverse(m=>{if(m.isMesh){m.material.opacity=fp||scoped46?.12:1;m.material.depthWrite=!fp&&!scoped46}})
  shield35.position.set(-side*(up?(time<expose35?2.8:0):2.68)+lean,4.65+elevation42(player)+jump-duck-drop27(player),up?-3.15:-.48).applyAxisAngle(upAxis,yaw).add(new Vec(player.x,0,player.z))
@@ -2352,9 +2435,9 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   51',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   52',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
- label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
+ label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':frame51.primary+'射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
  ctx.save();ctx.translate(50,66);ctx.beginPath();ctx.rect(0,0,800,440);ctx.clip()
  rect(400,220,800,440,'#152a36')

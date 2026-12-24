@@ -9,3 +9,5 @@ for (const suite of [checks + '\n' + read('tests/waves.cjs'), read('tests/frontl
 for (const frame of ['standard','sniper','scout','tank','mortar']) {
   new Function('require','location', source + '\n' + read('tests/frames.cjs'))(require, { search: '?frame=' + frame })
 }
+
+new Function('require','location', source + '\n' + read('tests/heavy.cjs'))(require, { search: '?frame=tank' })
