@@ -34,7 +34,7 @@ for (const team of [0,1]) {
 }
 console.log('Mid-lane cover and two-way squad traversal OK')
 
-// V40.1. The roof shields low targets but no longer hides a standing mech.
+// V40.2. R4 can see the approach to the bend. The roof still protects low targets.
 const inner = towers22.find(t => t.site === 'R4')
 assert.equal(buildings.find(o => o.id === 'M4').height,7)
 const east = V.nav.results.mech.mid.path.filter(([x]) => x >= 480)
@@ -45,7 +45,17 @@ for (let i=1;i<east.length;i++) {
   if (dist(inner,player)<=range21(inner) && towerSight22(inner,player))
     covered += Math.hypot(x-east[i-1][0],z-east[i-1][1])
 }
-assert.equal(Math.round(covered),142)
+assert.equal(Math.round(covered),197)
+assert.deepEqual([inner.x,inner.z],[632,189])
+assert(legal(608,164) && pass(608,164))
+assert(!legal(inner.x,inner.z) && !pass(inner.x,inner.z))
+Object.assign(player,{x:550,z:207})
+assert(dist(inner,player)<=range21(inner) && towerSight22(inner,player))
+for (const [x,z] of V.nav.results.mech.south.path) {
+  if (x>=700) continue
+  Object.assign(player,{x,z})
+  assert(dist(inner,player)>range21(inner) || !towerSight22(inner,player))
+}
 units = [player,inner]
 next = Infinity
 Object.assign(player,{x:595,z:239})
