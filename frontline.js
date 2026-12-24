@@ -1,4 +1,4 @@
-// Riverfront 38. Keep the main battle independent of the drill's schedule.
+// Riverfront 38.1. Keep the main battle independent of the drill's schedule.
 const front={
  enabled:typeof location==='undefined'||new URLSearchParams(location.search).get('classic')!=='1',
  foes:[],rounds:[],safeUntil:0,nextThreat:0
@@ -28,24 +28,29 @@ function clearFront(){
 const patrolEnd={assault:300,rocket:310,tank:325,howitzer:450,gunship:415,diver:390}
 const attackRange={assault:38,rocket:98,tank:74,gunship:34,diver:28,howitzer:180}
 const approachRange={assault:12,rocket:85,tank:26,howitzer:180}
+const laneCap=5
 const rotations=[
  ['rocket','assault','gunship'],
  ['assault','tank','diver'],
- ['gunship','howitzer','rocket']
+ ['gunship','howitzer','rocket'],
+ ['tank','rocket','tank'],
+ ['diver','gunship','assault']
 ]
 function fieldRoad(lane){
  const name=[$('mode').selectedIndex?'ford':'north','mid',broken?'detour':'south'][lane]
  return reverse(V.nav.results.mech[name].path)
 }
 function reinforce(lane,tag){
- // Substitute one existing red slot per squad. Fall back to line infantry
- // if the lane is already full or a safe deployment point is unavailable.
- if(!front.enabled||lab||tag%18>=6||front.foes.length>=8||units.length>=240)return false
- const cycle=Math.floor(tag/18),role=rotations[cycle%rotations.length][lane]
+ // Keep the original three lead slots. Two trailing slots fill out
+ // the five distinct roles per lane, with no extra spawn calls.
+ if(!front.enabled||lab||front.foes.length>=3*laneCap||units.length>=240)return false
+ const cycle=Math.floor(tag/18),phase=cycle%3,slot=Math.floor(tag%18/6)
+ if(slot===1||slot===2&&phase===2)return false
+ const role=rotations[phase+(slot===2?3:0)][lane]
  const peers=front.foes.filter(b=>b.lane===lane)
- if(peers.length>=3||peers.some(b=>b.role===role))return false
+ if(peers.length>=laneCap||peers.some(b=>b.role===role))return false
  const road=fieldRoad(lane)
- const startX=cycle<3?(role==='howitzer'?500:475):650
+ const startX=cycle<3?(role==='howitzer'||slot===2?500:475):650
  let i=road.findIndex(([x])=>x<=startX)
  for(;i>=0;i--){
   const [x,z]=road[i],p={x,z}

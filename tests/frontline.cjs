@@ -11,8 +11,12 @@ for(let frame=0;frame<260;frame++){
   assert.equal(units.filter(b=>b.t&&b.lane>=0).length,3)
   assert.equal(units.filter(b=>!b.t&&b.lane>=0).length,3)
  }
- assert(front.foes.length<=8)
- for(let lane=0;lane<3;lane++)assert(front.foes.filter(b=>b.lane===lane).length<=3)
+ assert(front.foes.length<=15)
+ for(let lane=0;lane<3;lane++){
+  const group=front.foes.filter(b=>b.lane===lane)
+  assert(group.length<=5)
+  assert.equal(new Set(group.map(b=>b.role)).size,group.length)
+ }
  for(const b of front.foes){
   seen38.add(b.role)
   assert(units.includes(b)&&b.t===1)
@@ -20,6 +24,9 @@ for(let frame=0;frame<260;frame++){
   if(!b.air)assert(legal(b.x,b.z))
  }
 }
+assert.deepEqual([0,1,2].map(l=>front.foes.filter(b=>b.lane===l).length),[5,5,5])
+assert.equal(front.foes.length,15)
+for(let lane=0;lane<3;lane++)assert.equal(reinforce(lane,54+3+lane),false)
 assert.equal(player.hp,900)
 assert.deepEqual([...seen38].sort(),Object.keys(roles).sort())
 assert.equal(front.foes.filter(b=>b.air&&b.lane===2).length,2)
