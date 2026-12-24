@@ -1,6 +1,12 @@
-# EarthWarden · Riverfront V40.2 Prototype
+# EarthWarden · Riverfront V40.3 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+
+## V40.3 中路內塔移至道路南側
+
+[新版三路地圖](docs/TowerLayout-V40.3.png) · [R4 移位前後對照](docs/R4-V40.3.png)
+
+R4 已移至紅方基地西南側，地圖中心座標為 (660, 261)。沿主橋往東，在 7 公尺廠房西側的彎道可按住 C 蹲下避開 R4。進入廠房南牆中段後，即使蹲下也會暴露在 R4 火線內。下方各版保留歷史測點。
 
 ## V40.2 中路內塔移至廠房東北側
 
