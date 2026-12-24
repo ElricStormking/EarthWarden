@@ -191,9 +191,20 @@ function onRay(a,b,f){let dx=b.x-a.x,dz=b.z-a.z,t=((f.x-a.x)*dx+(f.z-a.z)*dz)/(d
 
 let routes=[nav.north,nav.ford,V.nav.before.infantry.ford,nav.mid,nav.south,nav.detour].map((o,i)=>path(o.path,[0x74ff70,0xffc041,0xff70ce,0x86f7be,0x86f7be,0xffb973][i],30))
 routes.forEach(l=>l.visible=false)
-const rev=new Map();function reverse(a){if(!rev.has(a))rev.set(a,a.slice().reverse());return rev.get(a)}function wave(){for(let t of [0,1])for(let l=0;l<3;l++){
- if(t&&reinforce(l,seq)){seq++;continue}
- let a=nav[[$('mode').selectedIndex?'ford':'north','mid',broken?'detour':'south'][l]].path;if(t)a=reverse(a);let u=unit(...a[0],t,'bot',l,a);mesh(0,1,0,1.2,2,1.2,teams[t],box,u.group);mesh(0,2.1,0,.8,.65,.8,0x30363b,box,u.group);mesh(0,2.7,0,2.1,.24,2.1,teams[t],box,u.group);u.tag=seq++;u.squad=Math.floor(u.tag/18)*6+t*3+l;u.slot=[0,-1,1][Math.floor(u.tag/6)%3];u.detour=broken}}
+const rev=new Map();function reverse(a){if(!rev.has(a))rev.set(a,a.slice().reverse());return rev.get(a)}function spawnTrooper(t,l,a,i=0){
+ let u=unit(...a[i],t,'bot',l,a)
+ mesh(0,1,0,1.2,2,1.2,teams[t],box,u.group);mesh(0,2.1,0,.8,.65,.8,0x30363b,box,u.group);mesh(0,2.7,0,2.1,.24,2.1,teams[t],box,u.group);
+ u.i=i;u.tag=seq++;u.detour=broken
+ return u
+}
+function wave(){
+ if(front.enabled)return deployFront()
+ for(const t of [0,1])for(let l=0;l<3;l++){
+  const u=spawnTrooper(t,l,fieldRoad(l,t,'infantry'))
+  u.squad=Math.floor(u.tag/18)*6+t*3+l
+  u.slot=[0,-1,1][Math.floor(u.tag/6)%3]
+ }
+}
 function collapse(){if(broken)return;broken=true;bridge.visible=false;renderer.shadowMap.needsUpdate=true;routes[4].visible=false;routes[5].visible=routes[0].visible
 for(let u of units){if(u.air)continue;if(u.z>340&&u.z<380&&u.x>=346&&u.x<=454){u.hp=0;continue}
 if(u.field||u.lane!==2||(u.t?u.x<400:u.x>400))continue
@@ -259,7 +270,7 @@ function trooper(u,dt){
 }
 
 function tick(dt){
-if(end)return;time+=dt;if(!lab&&time>=next&&units.length<240){wave();next=time+(seq%18?1.15:10)}
+if(end)return;time+=dt;if(!lab&&time>=next&&units.length<240){wave();next=time+(front.enabled?fieldInterval:seq%18?1.15:10)}
 for(let f of fx)if((f.age-=dt)<=0){scene.remove(f.l);f.l.geometry.dispose()}fx=fx.filter(f=>f.age>0)
 for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
 if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*dt/(Math.hypot(x,z)||1)
@@ -676,7 +687,7 @@ for(let a of batches.values())if(a.length>2){
 }
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
-$('stats').textContent='時間 '+Math.floor(time)+'s　基地 '+units.filter(u=>u.type==='hq').map(u=>u.hp).join(' / ')+'　機甲 '+player.hp+'　'+label17()+'　小兵命中 北 / 中 / 南 '+shots.join(' / ')+'　藍方近 1.3 秒開火人數 '+[0,1,2].map(l=>units.filter(u=>!u.t&&u.lane===l&&time-u.lastShot<1.3).length).join(' / ')+'　改道 '+rerouted+'　'+end
+$('stats').textContent='時間 '+Math.floor(time)+'s　基地 '+units.filter(u=>u.type==='hq').map(u=>u.hp).join(' / ')+'　機甲 '+player.hp+'　'+label17()+'　小兵命中 北 / 中 / 南 '+shots.join(' / ')+'　藍方普通步兵近 1.3 秒開火人數 '+[0,1,2].map(l=>units.filter(u=>!u.t&&u.lane===l&&time-u.lastShot<1.3).length).join(' / ')+'　改道 '+rerouted+'　'+end
 $('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();renderer.render(scene,cam);display14();if(drill||!lab&&front.enabled)drawEnemies(drill||front);requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
 

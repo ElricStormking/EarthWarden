@@ -1,7 +1,8 @@
-// Riverfront 38.1. Keep the main battle independent of the drill's schedule.
+// Riverfront 41. Keep the main battle independent of the drill's schedule.
+// The shared wave engine calls its actor list "foes". On the battlefield it contains both teams.
 const front={
  enabled:typeof location==='undefined'||new URLSearchParams(location.search).get('classic')!=='1',
- foes:[],rounds:[],safeUntil:0,nextThreat:0
+ batch:0,foes:[],rounds:[],safeUntil:0,nextThreat:0
 }
 const fieldRoles={
  assault:{...roles.assault,damage:6,cool:2},
@@ -20,53 +21,74 @@ $('frontMode').onclick=()=>{
 }
 function clearFront(){
  for(const b of front.foes){scene.remove(b.group);b.tag.remove()}
+ for(const b of units)if(b.mixed)scene.remove(b.group)
+ roster41.hidden=true;roster41.open=false
+ front.batch=0
  for(const s of front.rounds)scene.remove(s.body,s.ring)
- units=units.filter(u=>!u.field)
+ units=units.filter(u=>!u.field&&!u.mixed)
  front.foes=[];front.rounds=[];front.nextThreat=front.safeUntil=0
  $('wavePanel').hidden=true
 }
-const patrolEnd={assault:300,rocket:310,tank:325,howitzer:450,gunship:415,diver:390}
 const attackRange={assault:38,rocket:98,tank:74,gunship:34,diver:28,howitzer:180}
 const approachRange={assault:12,rocket:85,tank:26,howitzer:180}
-const laneCap=5
+const squadSize=5, laneCap=5, fieldInterval=18
+// Start with five distinct roles on each lane. The sixth rotates in as slots open.
 const rotations=[
- ['rocket','assault','gunship'],
- ['assault','tank','diver'],
- ['gunship','howitzer','rocket'],
- ['tank','rocket','tank'],
- ['diver','gunship','assault']
+ ['assault','tank','rocket','gunship','diver','howitzer'],
+ ['tank','assault','rocket','gunship','howitzer','diver'],
+ ['gunship','diver','assault','tank','rocket','howitzer']
 ]
-function fieldRoad(lane){
+function fieldRoad(lane,team=1,kind='mech'){
  const name=[$('mode').selectedIndex?'ford':'north','mid',broken?'detour':'south'][lane]
- return reverse(V.nav.results.mech[name].path)
+ const road=V.nav.results[kind][name].path
+ return team?reverse(road):road
 }
-function reinforce(lane,tag){
- // Keep the original three lead slots. Two trailing slots fill out
- // the five distinct roles per lane, with no extra spawn calls.
- if(!front.enabled||lab||front.foes.length>=3*laneCap||units.length>=240)return false
- const cycle=Math.floor(tag/18),phase=cycle%3,slot=Math.floor(tag%18/6)
- if(slot===1||slot===2&&phase===2)return false
- const role=rotations[phase+(slot===2?3:0)][lane]
- const peers=front.foes.filter(b=>b.lane===lane)
- if(peers.length>=laneCap||peers.some(b=>b.role===role))return false
- const road=fieldRoad(lane)
- const startX=cycle<3?(role==='howitzer'||slot===2?500:475):650
- let i=road.findIndex(([x])=>x<=startX)
- for(;i>=0;i--){
-  const [x,z]=road[i],p={x,z}
-  if(!legal(x,z)||units.some(u=>u.hp>0&&dist(u,p)<(u===player?100:u.t?u.r+4:52)))continue
-  const b=spawnEnemy(role,x,z,front)
-  Object.assign(b,{lane,road,i,side:cycle%2?1:-1,detour:broken,scan:0,stopX:patrolEnd[role]})
+// Reserve a complete squad before creating any actors. Never spawn a partial batch.
+function deploySquad(team,lane,batch){
+ if(!front.enabled||lab||units.length+squadSize>240)return false
+ const active=front.foes.filter(b=>b.t===team&&b.lane===lane&&b.hp>0)
+ if(active.length>=laneCap)return false
+ const pool=rotations[lane],start=(pool.length-batch%pool.length)%pool.length
+ const roles=pool.slice(start).concat(pool.slice(0,start))
+  .filter(role=>!active.some(b=>b.role===role)).slice(0,laneCap-active.length)
+ const slots=[]
+ const forward=batch===0?75:230
+ for(let j=0;j<squadSize;j++){
+  const role=roles[j],road=fieldRoad(lane,team,role?'mech':'infantry')
+  const r=role?fieldRoles[role].r:1
+  let i=road.findIndex(([x])=>team?x<=400+forward:x>=400-forward)
+  for(;i>=0;i--){
+   const [x,z]=road[i],p={x,z}
+   if(!(role?legal:pass)(x,z)||slots.some(q=>dist(q,p)<8))continue
+   if(units.some(u=>u.hp>0&&dist(u,p)<(u.t===team?u.r+r+2:u===player?100:52)))continue
+   slots.push({x,z,role,i,road})
+   break
+  }
+  if(i<0)return false
+ }
+ const squad=batch*6+team*3+lane
+ for(const [j,{x,z,i,road,role}] of slots.entries()){
+  if(!role){
+   const u=spawnTrooper(team,lane,road,i)
+   Object.assign(u,{squad,slot:j%2?1:-1,mixed:true})
+   continue
+  }
+  const b=spawnEnemy(role,x,z,front,team)
+  Object.assign(b,{squad,lane,road,i,side:batch%2?1:-1,detour:broken,scan:0,
+   waypoint:{x:x+(team?-1:1),z}})
   if(b.air)b.y=32
   syncEnemy(b)
-  return true
  }
- return false
+ return true
+}
+function deployFront(){
+ const batch=front.batch++
+ for(let lane=0;lane<3;lane++)for(const team of [0,1])deploySquad(team,lane,batch)
 }
 function followRoad(b,dt,direction=1){
- if(!b.air&&b.lane===2&&broken&&!b.detour&&b.x>454){
+ if(!b.air&&b.lane===2&&broken&&!b.detour&&(b.t?b.x>454:b.x<346)){
   // Return to the junction, then take the intact central crossing.
-  const old=b.road,alt=fieldRoad(2)
+  const old=b.road,alt=fieldRoad(2,b.t)
   let split=0
   while(split<Math.min(old.length,alt.length)&&old[split][0]===alt[split][0]&&old[split][1]===alt[split][1])split++
   if(b.i>=split){
@@ -74,7 +96,6 @@ function followRoad(b,dt,direction=1){
   }else b.road=alt
   b.detour=true
  }
- if(direction>0&&b.x<=b.stopX)return
  let budget=dt*(b.air?12:b.role==='tank'?6:5)
  while(budget>1e-6){
   const next=b.road[b.i+direction]
@@ -85,45 +106,54 @@ function followRoad(b,dt,direction=1){
   const X=b.x+(x-b.x)*k,Z=b.z+(z-b.z)*k
   if(!b.air){
    if(!(b.feet?pass:legal)(X,Z))return
-   if(!b.feet&&Math.hypot(player.x-X,player.z-Z)<b.r+2.5)return
+   if(!b.feet&&units.some(u=>u.type==='mech'&&u.hp>0&&Math.hypot(u.x-X,u.z-Z)<b.r+2.5))return
   }
   b.x=X;b.z=Z;b.walk=(b.walk||0)+step;budget-=step
   if(step<d)return
   b.i+=direction
  }
 }
+function fieldAim(u){
+ if(u===player)return playerCentre()
+ const y=u.role?u.y+u.height*.55:u.type==='mech'?5.6:u.type==='bot'?1.5:6
+ return new Vec(u.x,y,u.z)
+}
 function fieldSight(b,target){
- if(target===player){
-  if(time<front.safeUntil||player.hp<=0)return false
-  if(!b.air&&foliage.some(f=>f.group&&bushBlocks20(b,player,f)))return false
- }
- const p=target===player?playerCentre():new Vec(target.x,1.5,target.z)
- const o=muzzle(b),axis=p.sub(o),d=axis.length()
+ if(b.t===target.t||target.hp<=0)return false
+ if(target===player&&time<front.safeUntil)return false
+ if(target.type==='mech'&&!b.air&&foliage.some(f=>f.group&&bushBlocks20(b,target,f)))return false
+ const o=muzzle(b),axis=fieldAim(target).sub(o),d=axis.length()
  return cast(o,axis.normalize(),d+1,false,b).target===target
 }
-function spottedForArtillery(){
- if(time<front.safeUntil||player.hp<=0)return false
- return units.some(u=>u.t&&u.hp>0&&u.role!=='howitzer'&&dist(u,player)<105&&(
-  u.field?u.focus===player&&fieldSight(u,player):
-  u.type==='tower'?u.focus22===player&&towerSight22(u,player):
-  (u===rival||u.type==='bot')&&canSee(u,player)))
+function spottedForArtillery(b,target){
+ if(!target||target.hp<=0||target.t===b.t||target.air||target===player&&time<front.safeUntil)return false
+ return units.some(u=>u.t===b.t&&u.hp>0&&u.role!=='howitzer'&&dist(u,target)<105&&(
+  u.field?u.focus===target&&fieldSight(u,target):
+  u.type==='tower'&&u.t?u.focus22===target&&towerSight22(u,target):
+  (u.type==='mech'||u.type==='bot'||u.type==='tower')&&canSee(u,target)))
 }
-function chooseFocus(b,d){
- if(b.role==='howitzer')return d>=38&&d<=180&&spottedForArtillery()?player:null
- if(d<(b.air?105:110)&&fieldSight(b,player))return player
- if(b.air)return null
- let best=64,bot=null
- for(const u of units){
-  if(u.t||u.type!=='bot'||u.hp<=0)continue
-  const gap=dist(u,b)
-  if(gap<best&&fieldSight(b,u)){bot=u;best=gap}
+function chooseFocus(b){
+ const mech=b.t?player:rival,arc=b.role==='howitzer'
+ const eligible=u=>{
+  if(u.t===b.t||u.hp<=0||u===player&&time<front.safeUntil)return false
+  const d=dist(b,u)
+  if(arc)return d>=38&&d<=180&&spottedForArtillery(b,u)
+  if(u.air&&(b.role==='diver'||u.y>22&&!b.air))return false
+  return d<(u===mech?(b.air?105:110):Math.max(64,attackRange[b.role]))&&fieldSight(b,u)
  }
- return bot
+ if(eligible(mech))return mech
+ let best=Infinity,found=null
+ for(const u of units){
+  if(u===mech||u.t===b.t||u.hp<=0)continue
+  const gap=dist(b,u)
+  if(gap<best&&eligible(u)){found=u;best=gap}
+ }
+ return found
 }
 function fieldFlight(b,dt){
  const flank=b.role==='gunship'
  const offset=new Vec(b.side*(flank?21:12),0,flank?16:-12).applyAxisAngle(upAxis,b.approachYaw??yaw)
- const x=clamp(player.x+offset.x,4,796),z=clamp(player.z+offset.z,4,436)
+ const x=clamp(b.focus.x+offset.x,4,796),z=clamp(b.focus.z+offset.z,4,436)
  const pos=new Vec(b.x,b.y,b.z)
  const next=pos.clone().add(new Vec(x,32,z).sub(pos).setY(0).clampLength(0,dt*(flank?13:17)))
  let altitude=flank?14:18
@@ -137,8 +167,8 @@ function fieldOrders(b,dt){
  if(time>=b.scan){
   b.scan=time+.2
   const before=b.focus
-  b.focus=chooseFocus(b,d)
-  if(b.air&&b.focus===player&&before!==player)b.approachYaw=yaw
+  b.focus=chooseFocus(b)
+  if(b.air&&b.focus&&before!==b.focus)b.approachYaw=b.focus===player?yaw:b.t?0:Math.PI
   if(b.role==='assault'&&before===player&&!b.focus&&d<45)b.coverUntil=time+.9
   b.group.visible=debug||view!==2||d<sensor28(player)
   b.spotted=debug||b.group.visible&&clear(player,b,b.air?b.y:2)&&
@@ -155,12 +185,12 @@ function fieldOrders(b,dt){
  if(b.air)fieldFlight(b,dt)
  else if(b.role==='rocket'&&gap<40)followRoad(b,dt,-1)
  else if(b.role==='howitzer'&&gap<65)followRoad(b,dt,-1)
- else if(gap>approachRange[b.role])followRoad(b,dt)
+ else if(gap>approachRange[b.role]&&!(focus.air&&gap<=attackRange[b.role]))followRoad(b,dt)
  const range=attackRange[b.role]
  if(gap>range||time<b.nextFire)return
- if(b.role==='howitzer'?!spottedForArtillery():!fieldSight(b,focus))return
+ if(b.role==='howitzer'?!spottedForArtillery(b,focus):!fieldSight(b,focus))return
  const aimedAtPlayer=focus===player
- const target=aimedAtPlayer?playerCentre():new Vec(focus.x,1.5,focus.z)
+ const target=fieldAim(focus)
  if(b.role==='howitzer')target.y=.55
  if(aimedAtPlayer&&!['assault','gunship'].includes(b.role)){
   const flight=b.role==='howitzer'?2.6:b.role==='diver'?diveDuration:muzzle(b).distanceTo(target)/spec.speed
@@ -169,4 +199,25 @@ function fieldOrders(b,dt){
   front.nextThreat=eta+2
  }
  b.lock={target,due:time+spec.delay,aimedAtPlayer}
+}
+
+// Show live personnel rather than treating the five deployment slots as survivors.
+const roster41=$('roster41')
+roster41.hidden=!front.enabled
+function drawRoster41(){
+ const summary=$('rosterCount41')
+ const rows=[0,1,2].map(l=>[0,1].map(t=>
+  units.filter(b=>b.lane===l&&b.t===t&&b.hp>0)))
+ const count=t=>rows.map(r=>r[t].length).join(' / ')
+ summary.textContent='每批 5 名　北 / 中 / 南　友軍 '+count(0)+'　敵軍 '+count(1)+'　兵種明細'
+ if(!roster41.open)return
+ const name=type=>type==='bot'?'普通步兵':roles[type].name
+ const list=group=>{
+  const tally=new Map()
+  for(const u of group)tally.set(u.type,(tally.get(u.type)||0)+1)
+  return [...tally].map(([role,n])=>name(role)+(n>1?'×'+n:'')).join(' · ')||'—'
+ }
+ const html=rows.map(([blue,red],i)=>'<tr><th>'+['北','中','南'][i]+'</th><td>'+list(blue)+'</td><td>'+list(red)+'</td></tr>').join('')
+ const body=$('rosterBody41')
+ if(body.innerHTML!==html)body.innerHTML=html
 }

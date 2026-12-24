@@ -84,16 +84,16 @@ function spawnDue(){
   spawnEnemy(role,x,z)
  }
 }
-function spawnEnemy(role,x,z,mode=drill){
+function spawnEnemy(role,x,z,mode=drill,team=1){
  const field=mode===front
  const spec=field?fieldRoles[role]:roles[role],air=role==='gunship'||role==='diver'
- const b=unit(x,z,1,role)
+ const b=unit(x,z,team,role)
  Object.assign(b,{field,role,spec,max:spec.hp,hp:spec.hp,r:spec.r,height:spec.height,
   y:air?19:0,air,born:time,nextFire:time+1,side:z<61?-1:1,tag:document.createElement('div')})
  b.tag.className='foeTag'
  document.body.append(b.tag)
  mode.foes.push(b)
- const dark=0x202933,armor=0x695955,c=spec.color
+ const dark=0x202933,armor=team?0x695955:0x326487,c=team?spec.color:0x4bd6ff
  const part=(x,y,z,w,h,d,color=dark,geo=box)=>mesh(x,y,z,w,h,d,color,geo,b.group)
  if(air){
   part(0,.65,0,1.65,1,2,c)
@@ -228,9 +228,9 @@ function trackEnemy(b,dt){
  }
  if(b.lock){
   if(time>=b.lock.due){
-   const target=b.lock.target
+   const {target,aimedAtPlayer}=b.lock
    b.lock=null
-   if(b.role==='diver')b.dive={from:muzzle(b),to:target,start:time}
+   if(b.role==='diver')b.dive={from:muzzle(b),to:target,start:time,aimedAtPlayer}
    else fireRound(b,target)
    b.nextFire=time+(spec.cool||0)
   }
@@ -306,20 +306,21 @@ function trackEnemy(b,dt){
  b.lock={target,due:time+spec.delay}
 }
 const dangerCircle=new T.RingGeometry(.94,1,64)
+const supportPaint=new T.MeshBasicMaterial({color:0x41cbff,side:T.DoubleSide})
 const dangerPaint=new T.MeshBasicMaterial({color:0xff3925,side:T.DoubleSide})
 function fireRound(b,to){
  const from=muzzle(b),arc=b.role==='howitzer',spec=b.spec
  const life=arc?2.6:from.distanceTo(to)/spec.speed
  const radius=arc?.56:b.role==='rocket'?.37:b.role==='tank'?.44:.16
- const body=mesh(from.x,from.y,from.z,radius,radius,radius,0xffca55,geo19)
+ const body=mesh(from.x,from.y,from.z,radius,radius,radius,b.t?0xffca55:0x77ddff,geo19)
  const ring=new T.Group()
  if(arc){
-  const circle=new T.Mesh(dangerCircle,dangerPaint)
+  const circle=new T.Mesh(dangerCircle,b.t?dangerPaint:supportPaint)
   circle.rotation.x=-Math.PI/2;circle.scale.setScalar(spec.radius)
   ring.add(circle);ring.position.copy(to)
   for(let i=0;i<4;i++){
    const p=i*Math.PI/2
-   mesh(Math.sin(p)*spec.radius,.8,Math.cos(p)*spec.radius,.21,1.6,.21,0xff4a28,box,ring)
+   mesh(Math.sin(p)*spec.radius,.8,Math.cos(p)*spec.radius,.21,1.6,.21,b.t?0xff4a28:0x41cbff,box,ring)
   }
   scene.add(ring)
  }
@@ -328,7 +329,7 @@ function fireRound(b,to){
  mode.rounds.push({b,from,to,life,body,ring,arc,start:time})
 }
 function damagePlayer(b,p,from,blockable=true){
- if(player.hp<=0||b.field&&time<front.safeUntil)return
+ if(!b.t||player.hp<=0||b.field&&time<front.safeUntil)return
  const dir=from.clone().sub(p).normalize()
  let n=b.spec.damage
  if(blockable&&guard35(dir.x,dir.z,p))n=absorb35(n)
@@ -341,7 +342,12 @@ function damagePlayer(b,p,from,blockable=true){
 function blast(b,p,from){
  explosion19(scene,p,3,0)
  const dive=b.role==='diver'
- if(dist(p,player)>b.spec.radius||!clear(p,player,1))return
+ if(b.field)for(const u of units){
+  if(u===player||u.t===b.t||u.hp<=0||u.air)continue
+  const gap=Math.hypot(Math.max(0,Math.abs(p.x-u.x)-u.r),Math.max(0,Math.abs(p.z-u.z)-u.r))
+  if(gap<=b.spec.radius&&clear(p,u,1))u.hp-=b.spec.damage
+ }
+ if(!b.t||dist(p,player)>b.spec.radius||!clear(p,player,1))return
  if(!dive&&jump>3)return
  if(dive&&Math.abs(p.y-playerCentre().y)>6)return
  damagePlayer(b,p,from,dive)
@@ -361,8 +367,8 @@ function advanceRound(s){
  if(k<1&&r.max>=len)return true
  if(arc)blast(b,r.p,from)
  else if(r.target===player)damagePlayer(b,r.p,from)
- else if(b.field&&r.target?.type==='bot'){
-  r.target.hp-=Math.min(36,b.spec.damage)
+ else if(b.field&&r.target&&r.target.t!==b.t){
+  r.target.hp-=b.spec.damage
   flashAt(r.p,.6,0xffaa5b)
  }else flashAt(r.p,.6,0xffaa5b)
  scene.remove(body,s.ring)
@@ -409,8 +415,8 @@ function drawEnemies(mode){
   const side=Math.abs(dir)<.7?'前方':Math.abs(dir)>2.4?'後方':dir<0?'左側':'右側'
   const p=new Vec(b.x,b.y+b.height+1,b.z).project(cam)
   const visible=(!b.field||b.spotted&&view===2)&&Math.abs(p.x)<.94&&Math.abs(p.y)<.86&&Math.abs(p.z)<1
-  const danger=b.lock||b.dive
-  if(!visible&&(!b.field||b.spotted))outside.push({side,d:Math.round(dist(player,b)),name:b.spec.name})
+  const danger=b.t&&(b.lock||b.dive)
+  if(b.t&&!visible&&(!b.field||b.spotted))outside.push({side,d:Math.round(dist(player,b)),name:b.spec.name})
   b.tag.hidden=!visible||!!end
   if(visible&&!end){
    const x=(1+p.x)*innerWidth/2
@@ -419,16 +425,16 @@ function drawEnemies(mode){
    y=Math.max(108,y)
    tags.push({x,y})
    b.tag.style.left=x+'px';b.tag.style.top=y+'px'
-   b.tag.className='foeTag'+(danger?' targeting':'')
-   b.tag.textContent=b.spec.name+' '+b.hp
+   b.tag.className='foeTag'+(!b.t?' friendly':danger?' targeting':'')
+   b.tag.textContent=(b.t?'':'友 · ')+b.spec.name+' '+b.hp
   }
-  if(danger&&b.role!=='assault'&&(!b.field||b.dive||b.lock.aimedAtPlayer)){
+  if(danger&&b.role!=='assault'&&(!b.field||b.dive?.aimedAtPlayer||b.lock?.aimedAtPlayer)){
    const count=b.dive?'俯衝':(b.field?(b.role==='diver'?'俯衝前 ':'開火前 '):'')+Math.max(0,b.lock.due-time).toFixed(1)+'s'
    alerts.push(side+' '+b.spec.name+' '+count)
   }
  }
  for(const s of rounds){
-  if(s.b.field&&dist(player,s.to)>20)continue
+  if(!s.b.t||s.b.field&&dist(player,s.to)>20)continue
   if(s.arc)alerts.unshift('榴彈落點 '+dist(player,s.to).toFixed(0)+' m · '+Math.max(0,s.start+s.life-time).toFixed(1)+'s')
   else if(s.b.role==='rocket'||s.b.role==='tank')alerts.push(s.b.role==='rocket'?'火箭來襲':'坦克已開砲')
  }
@@ -436,8 +442,7 @@ function drawEnemies(mode){
   const label=$('wavePanel')
   label.textContent=alerts.join('　/　')
   label.hidden=!alerts.length||!!end||view!==2
-  const counts=[0,1,2].map(l=>foes.filter(b=>b.lane===l).length)
-  $('stats').textContent+='　敵援 北 / 中 / 南 '+counts.join(' / ')
+  drawRoster41()
   const nearby=outside.filter(o=>o.d<55).sort((a,b)=>a.d-b.d)[0]
   if(view===2&&nearby)$('intel').textContent+='　視野外 '+nearby.side+' '+nearby.name+' '+nearby.d+' m'
   return

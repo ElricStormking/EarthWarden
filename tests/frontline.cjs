@@ -1,84 +1,137 @@
-// Fresh main battlefield, independent of the drill and legacy test fixtures.
+// Real deployment scheduler. Record every batch before weapons can remove members.
 const assert=require('node:assert/strict')
-let seed38=51
 const oldRandom38=Math.random
+let seed38=51
 Math.random=()=>((seed38=seed38*16807%2147483647)/2147483647)
 assert(front.enabled&&!lab&&!drill)
-const seen38=new Set()
-for(let frame=0;frame<260;frame++){
- tick(.1)
- if(frame===0){
-  assert.equal(units.filter(b=>b.t&&b.lane>=0).length,3)
-  assert.equal(units.filter(b=>!b.t&&b.lane>=0).length,3)
- }
- assert(front.foes.length<=15)
- for(let lane=0;lane<3;lane++){
-  const group=front.foes.filter(b=>b.lane===lane)
+const originalDeploy=deploySquad
+const log=[]
+deploySquad=(t,lane,batch)=>{
+ const n=units.length,spawned=originalDeploy(t,lane,batch),added=units.slice(n)
+ assert.equal(added.length,spawned?5:0)
+ if(!spawned)return false
+ assert(added.some(b=>b.role))
+ assert(added.every(b=>b.t===t&&b.lane===lane&&b.squad===added[0].squad))
+ for(const b of added)for(const q of added)if(q!==b)assert(dist(q,b)>=8)
+ log.push({t,lane,batch,added})
+ return true
+}
+const seen=[new Set(),new Set()],aimed=[new Set(),new Set()]
+function checkField(){
+ assert(units.length<=240)
+ for(const t of [0,1])for(let lane=0;lane<3;lane++){
+  const group=front.foes.filter(b=>b.t===t&&b.lane===lane)
   assert(group.length<=5)
   assert.equal(new Set(group.map(b=>b.role)).size,group.length)
+  for(const b of group){
+   seen[t].add(b.role)
+   if(b.focus)assert.notEqual(b.focus.t,b.t)
+   if(b.lock)aimed[t].add(b.role)
+   assert(units.includes(b)&&b.spec.damage<roles[b.role].damage)
+   if(!b.air)assert(legal(b.x,b.z))
+  }
  }
- for(const b of front.foes){
-  seen38.add(b.role)
-  assert(units.includes(b)&&b.t===1)
-  assert(b.spec.damage<roles[b.role].damage)
-  if(!b.air)assert(legal(b.x,b.z))
+}
+for(let frame=0;frame<260;frame++){
+ tick(.1)
+ checkField()
+ if(frame===0){
+  assert.equal(log.length,6)
+  for(const t of [0,1]){
+   assert.equal(front.foes.filter(b=>b.t===t).length,15)
+   assert.deepEqual([...seen[t]].sort(),Object.keys(roles).sort())
+  }
+  assert.equal(front.foes.filter(b=>b.t&&b.air&&b.lane===2).length,2)
+  assert(!front.rounds.some(s=>s.arc))
+  assert(!front.foes.some(b=>b.role==='howitzer'&&b.focus===player))
+  assert(!deploySquad(0,0,1)&&!deploySquad(1,0,1))
+  roster41.open=true;drawEnemies(front)
+  assert($('rosterCount41').textContent.includes('友軍 5 / 5 / 5'))
+  assert($('rosterCount41').textContent.includes('敵軍 5 / 5 / 5'))
+  assert($('rosterBody41').innerHTML.includes('坦克'))
  }
 }
 assert.equal(player.hp,900)
-assert.deepEqual([...seen38].sort(),Object.keys(roles).sort())
-assert.equal(front.foes.filter(b=>b.air&&b.lane===2).length,2)
-assert(!front.rounds.some(s=>s.arc))
-assert(!front.foes.find(b=>b.role==='howitzer').focus)
-console.log('Main deployment, six roles and population limits OK')
-
+assert(log.some(r=>r.batch>0&&r.added.some(b=>b.mixed)))
+console.log('Five per lane for both teams, all six roles, HUD and reinforcements OK')
 $('pilot').click()
 Object.assign(player,{x:355,z:235})
-let incoming38=[],prior38=front.nextThreat
+let prior=front.nextThreat,arrivals=[]
 for(let i=0;i<120;i++){
- tick(.1)
- if(front.nextThreat!==prior38){
-  assert(front.nextThreat-prior38>=2-1e-6)
-  prior38=front.nextThreat
-  incoming38.push(prior38-2)
+ tick(.1);checkField()
+ if(front.nextThreat!==prior){
+  assert(front.nextThreat-prior>=2-1e-6)
+  prior=front.nextThreat
+  arrivals.push(prior-2)
  }
  drawEnemies(front)
 }
-assert(incoming38.length>=2)
+assert(arrivals.length>=2)
 assert(player.hp>0&&player.hp<900)
-assert($('stats').textContent.includes('敵援'))
-assert(front.foes.some(b=>b.role==='howitzer'&&b.nextFire>time))
-console.log('Main mid lane, spotting and spacing OK',Math.round(player.hp),incoming38.map(n=>n.toFixed(2)))
-// Bridgehead towers can kill early reinforcements. Verify capacity
-// after replacements have arrived, not at a fixed pre-combat instant.
-assert.deepEqual([0,1,2].map(l=>front.foes.filter(b=>b.lane===l).length),[5,5,5])
-assert.equal(front.foes.length,15)
-for(let lane=0;lane<3;lane++)assert.equal(reinforce(lane,54+3+lane),false)
+assert(front.foes.some(b=>b.t&&b.role==='howitzer'&&b.nextFire>time))
+console.log('Player pressure and heavy shot spacing OK',player.hp,arrivals.map(n=>n.toFixed(2)))
+for(let i=0;i<520&&!end;i++){tick(.1);checkField()}
+for(const team of aimed)assert.deepEqual([...team].sort(),Object.keys(roles).sort())
+deploySquad=originalDeploy
 clearFront()
-assert(!units.some(b=>b.field))
+assert(!units.some(b=>b.field||b.mixed))
 assert.equal(front.rounds.length,0)
+assert(roster41.hidden)
 front.enabled=false
+seq=0
 const before38=units.length
-wave()
-assert.equal(units.length,before38+6)
-assert(units.slice(-6).every(b=>b.type==='bot'))
+for(let i=0;i<3;i++)wave()
+assert.equal(units.length,before38+18)
+assert(units.slice(-18).every(b=>b.type==='bot'))
 front.enabled=true
-console.log('Classic reinforcements OK')
+console.log('Both teams attack with all six roles. Classic three-person squads OK')
 
-// Break the south bridge while a unit is approaching it from the east.
-const road38=fieldRoad(2),idx38=road38.findIndex(([x])=>x===475)
-const rocket38=spawnEnemy('rocket',...road38[idx38],front)
-Object.assign(rocket38,{lane:2,road:road38,i:idx38,detour:false,stopX:310})
+// Simultaneous bridge loss with one squad on each bank.
+units=[player,rival]
+const detours=[0,1].map(t=>{
+ const road=fieldRoad(2,t),i=road.findIndex(([x])=>x===(t?475:325))
+ const b=spawnEnemy('rocket',...road[i],front,t)
+ return Object.assign(b,{lane:2,road,i,detour:false})
+})
 const drone38=spawnEnemy('gunship',400,360,front)
 collapse()
 assert(drone38.hp>0)
-let crossed38=false
-for(let i=0;i<850;i++){
- followRoad(rocket38,.1)
- if(rocket38.x<400&&rocket38.z<245)crossed38=true
- assert(pass(rocket38.x,rocket38.z))
+for(const b of detours){
+ let crossed=false
+ for(let i=0;i<1000;i++){
+  followRoad(b,.1)
+  if((b.t?b.x<400:b.x>400)&&b.z<245)crossed=true
+  assert(pass(b.x,b.z))
+ }
+ assert(b.detour&&crossed)
 }
-assert(rocket38.detour&&crossed38)
-console.log('Broken bridge reroute OK')
+console.log('Both banks reroute through mid OK')
+// Blue direct fire and artillery damage only opponents, even beside the player.
+clearFront()
+units=[player,rival]
+Object.assign(player,{x:200,z:61,hp:900})
+Object.assign(rival,{x:712,z:220})
+const escort=spawnEnemy('tank',375,61,front,0)
+const victim=spawnEnemy('tank',405,61,front,1)
+const support=spawnEnemy('howitzer',345,61,front,0)
+assert.equal(chooseFocus(escort),victim)
+assert.equal(chooseFocus(support),null)
+escort.focus=victim
+assert.equal(chooseFocus(support),victim)
+player.x=404
+fireRound(escort,fieldAim(victim))
+time+=1
+assert(!advanceRound(front.rounds.pop()))
+assert.equal(victim.hp,victim.max-escort.spec.damage)
+const escortHp=escort.hp
+blast(support,new Vec(405,1,61),muzzle(support))
+assert.equal(victim.hp,victim.max-escort.spec.damage-support.spec.damage)
+assert.equal(player.hp,900)
+assert.equal(escort.hp,escortHp)
+support.lock={target:fieldAim(victim),due:time+1}
+drawEnemies(front)
+assert($('wavePanel').hidden)
+console.log('Friendly tank and artillery, no friendly damage or hostile alert OK')
 
 // Friendly fire support can engage the new units. Losing the last spotter
 // denies a new artillery lock. Drill entry clears all main battle effects.
