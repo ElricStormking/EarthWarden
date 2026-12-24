@@ -1,0 +1,77 @@
+// Verify landings and firing through actual pilot input with stationary targets.
+const assert=require('node:assert/strict')
+front.enabled=false;next=Infinity;view=2;fp=true;heavy=true;rival.stun=Infinity;units=[player,rival]
+function approach43(o,dir,gap,fps=60,boost=o.height>9,delay=0){
+ deck43=flight43=null;resetMoves();reset17();velocity.set(0,0,0)
+ yaw=dir*Math.PI/2;pitch=0
+ player.x=o.x+Math.round(Math.sin(yaw))*(o.width/2+gap)
+ player.z=o.z+Math.round(Math.cos(yaw))*(o.depth/2+gap)
+ if(!legal(player.x,player.z))return '-'
+ keys={w:true,shift:boost&&!delay};action(' ')
+ let high=0
+ for(let i=0;i<fps*2.8;i++){
+  if(delay&&i>=fps*delay)keys.shift=boost
+  tick(1/fps);high=Math.max(high,player.group.position.y)
+  if(!flight43){keys={};break}
+ }
+ for(let i=0;i<fps*.5;i++)tick(1/fps)
+ return [deck43?.id,Math.round(high),Math.round(player.x),Math.round(player.z)]
+}
+function run42(n,buttons={}){keys=buttons;for(let k=0;k<n;k++)tick(1/60)}
+function shot42(x,z){
+ Object.assign(rival,{x,z,hp:900});restore26(rival);reset17()
+ yaw=Math.atan2(player.x-x,player.z-z)
+ rival.group.rotation.y=yaw
+ pitch=Math.atan2(5.6-(elevation42(player)+8.5),dist(player,rival))
+ run42(115);spread=0;tap=true;run42(1)
+ const muzzleY=shells[0]?.o.y
+ run42(115)
+ return [x,z,muzzleY,rival.hp,result]
+}
+
+const targets43={R03:[0,232,331],R06:[1,314,368],R08:[0,362,368],
+ R13:[0,437,360],R16:[3,671,341],R18:[0,622,324],
+ M1:[1,255,233],M2:[0,308,233],M3:[1,596,239],M4:[0,670,220]}
+assert.equal(roofs43.length,10)
+for(const fps of [10,30,60,120])for(const o of roofs43){
+ const [dir,x,z]=targets43[o.id]
+ const [id,peak]=approach43(o,dir,o.height>9?9:5,fps)
+ assert.equal(id,o.id,o.id+' landing '+fps)
+ assert.equal(peak,o.height>9?18:9)
+ assert.equal(player.group.position.y,o.height)
+ assert.equal(cam.position.y,8.5+o.height)
+ assert(!flight43&&moveText().includes(o.id))
+ if(fps===60){
+  shot42(x,z)
+  assert(rival.hp<900,o.id+' shot')
+ }
+ yaw=dir*Math.PI/2+Math.PI;keys={w:true}
+ for(let i=0;i<fps*4;i++)tick(1/fps)
+ assert.equal(deck43,o)
+ action(' ')
+ for(let i=0;i<fps*3;i++)tick(1/fps)
+ assert(!deck43&&!flight43&&legal(player.x,player.z),o.id+' exit '+fps)
+}
+const high43=roofs43.find(o=>o.id==='M1')
+assert.equal(approach43(high43,1,9,60,false)[0],undefined)
+assert.equal(approach43(high43,1,9,60,true,.25)[0],'M1')
+const closed43=V.objects.filter(o=>o.roofAccess==='closed')
+assert(closed43.length>0)
+for(const o of closed43){
+ assert(!roofAt43(o.x,o.z))
+ assert(!walk42(player,o.x,o.z))
+}
+// No pass through a ceiling or through a partial roof's missing section.
+for(const o of roofs43.filter(o=>o.bottom)){
+ const a=new Vec(o.x+6,12,o.z),axis=new Vec(0,1,0)
+ assert.equal(cast(a,axis,10,false).max,2)
+ if(o.depth<25)assert(!roofAt43(o.x,o.z+15))
+}
+deck43=flight43=null;resetMoves();reset17();velocity.set(0,0,0)
+Object.assign(player,{x:87,z:220})
+keys={shift:true};energy35=0;empty35=true;action(' ')
+let max43=0
+for(let i=0;i<100;i++){tick(1/60);max43=Math.max(max43,jump)}
+assert.equal(Math.round(max43),9)
+assert(!jump&&!flight43)
+console.log('Ten low roofs, four frame rates, real gun hits, late boost, no energy, ceiling and exit OK')

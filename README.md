@@ -1,6 +1,16 @@
-# EarthWarden · Riverfront V42 Prototype
+# EarthWarden · Riverfront V43 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+
+## V43 推進跳躍與屋頂射擊
+
+按 **高台射程 → 屋頂分類** 查看 [登頂方式與高度圖](docs/access43.png)。矮樓屋簷有綠色標記。主戰場按 **M** 駕駛，靠近建築時畫面會提示高度與按鍵。
+
+- **可跳的矮樓**　朝屋頂前進並按空白鍵，普通跳躍最高 9 公尺，可上紅方中路 7 公尺廠房。其餘九棟高 14 至 16 公尺，起跳時或上升途中按 **Shift**，可將最高點提高到 18 公尺。垂直推進消耗 12 EN。按住 W 和 Shift 也會向前推進。
+- **一般高樓**　分類圖上的叉號表示不能登頂，包括從其他樓起跳。
+- **狙擊高點**　山頂與兵工廠有指定入口，沿用 V42 的坡道與階梯。
+
+落穩後可移動、蹲伏和射擊。要下樓，先走到屋緣，朝外前進再按空白鍵。第一次可在藍方中路第一棟 16 公尺廠房外約 9 公尺處練習推進跳躍。北林及三波測試保留原跳躍手感。
 
 ## V42 北路山頂與基地屋頂
 
@@ -83,7 +93,7 @@ R4 前方的機修廠降至 7 公尺。沿中路往紅方基地推進時，站�
 ## 開發與驗證
 
 - `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js` 和 `frontline.js` 打包至 `index.html`。
-- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
+- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs) 及 [屋頂跳躍測試](tests/jump.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
 - [戰鬥設計與驗收](docs/Combat.md) 記錄單位、波次與測試數值。[美術設定集 0.10.2](docs/Mech_Art_Bible_v0.10.2.html) 保留機甲尺度、鏡位及造型參考。
 
 ## 歷史版本紀錄

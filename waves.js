@@ -145,6 +145,7 @@ function syncEnemy(b){
 
 // Main battlefield infantry share footfalls and ram contacts with the drill.
 function stomp(side){
+ if(elevation42(player)>3)return
  for(const b of units){
   if(b.t!==1||b.hp<=0||!(b.role==='assault'||!lab&&b.type==='bot')||dist(player,b)>5)continue
   for(const i of [0,1]){
@@ -161,7 +162,7 @@ function stomp(side){
  }
 }
 function ramUnits(dir){
- if(lab&&!drill)return false
+ if(elevation42(player)>3||lab&&!drill)return false
  for(const b of units){
   const foot=b.type==='bot'||b.role==='assault'||b.role==='rocket'
   if(b.t!==1||b.hp<=0||(!foot&&!['tank','howitzer'].includes(b.role)))continue
