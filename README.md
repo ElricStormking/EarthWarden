@@ -1,6 +1,16 @@
-# EarthWarden · Riverfront V50 Prototype
+# EarthWarden · Riverfront V51 Prototype
 
-以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，中型機甲維持 900 HP。
+
+## V51 五種基本型機甲
+
+[機甲與藍圖研發設計文件](docs/MechProgression.md)　·　[科技樹設計圖](docs/MechTechTree.png)　·　[機庫預覽](docs/hangar51.jpg)
+
+開啟離線版後，在機庫選擇中型、狙擊、輕型偵察、重型或重砲，再點「出擊」。進入駕駛後可點戰場鎖定滑鼠。按 **H** 再次開啟機庫，換機出擊會重開本局，按 Esc 可保留戰況。原有 **M** 駕駛／全圖切換仍可使用。
+
+按 **1** 切副武器、**2** 切主武器、**3** 近戰。重砲型選 2 後按住右鍵俯視，滑鼠上下調距、左右轉向、左鍵發射。綠圈表示預計能抵達，橙紅圈提示可能提前撞到掩體。
+
+五種基本型都能直接試玩。進階、傳奇與重甲榴彈砲機是未來研發提案，本版未加入藍圖解鎖或存檔。
 
 ## V50 河谷邊緣可直接走落
 
@@ -136,8 +146,8 @@ R4 前方的機修廠降至 7 公尺。沿中路往紅方基地推進時，站�
 
 ## 開發與驗證
 
-- `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js` 和 `frontline.js` 打包至 `index.html`。
-- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)、[屋頂跳躍測試](tests/jump.cjs)、[高點跳離與步行碰撞測試](tests/contact.cjs)、[脫困與瞄準測試](tests/recovery-scope.cjs)、[矮牆與低矮建物測試](tests/surfaces.cjs)、[步行離開頂面測試](tests/walk-off.cjs) 及 [河谷與推擠測試](tests/gorge.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
+- `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js`、`frontline.js` 和 `hangar.js` 打包至 `index.html`。
+- `node test.cjs` 直接載入戰鬥程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)、[屋頂跳躍測試](tests/jump.cjs)、[高點跳離與步行碰撞測試](tests/contact.cjs)、[脫困與瞄準測試](tests/recovery-scope.cjs)、[矮牆與低矮建物測試](tests/surfaces.cjs)、[步行離開頂面測試](tests/walk-off.cjs)、[河谷與推擠測試](tests/gorge.cjs) 及 [五架基本型測試](tests/frames.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
 - [戰鬥設計與驗收](docs/Combat.md) 記錄單位、波次與測試數值。[美術設定集 0.10.2](docs/Mech_Art_Bible_v0.10.2.html) 保留機甲尺度、鏡位及造型參考。
 
 ## 歷史版本紀錄

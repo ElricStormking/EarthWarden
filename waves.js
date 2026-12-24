@@ -334,7 +334,7 @@ function damagePlayer(b,p,from,blockable=true){
  const dir=from.clone().sub(p).normalize()
  let n=b.spec.damage
  if(blockable&&guard35(dir.x,dir.z,p))n=absorb35(n)
- n=Math.min(n,player.hp)
+ n=Math.min(resist51(n),player.hp)
  incoming16(dir.x,dir.z,n,b.spec.name+(n?'':' · 格擋'))
  if(n>=player.hp)fatal19={point:p.clone(),dir,label:b.spec.name+' · '+(blockable?'命中':'爆炸')}
  player.hp-=n
@@ -357,9 +357,8 @@ function advanceRound(s){
  const {b,body,from,to,arc}=s
  const k=Math.min(1,(time-s.start)/s.life)
  if(!k)return true
- const p=from.clone().lerp(to,k)
+ const p=arcPoint51(from,to,k,arc?28:0)
  if(arc){
-  p.y+=112*k*(1-k)
   s.ring.scale.setScalar(1+.025*Math.sin(time*18))
  }
  const d=p.clone().sub(body.position),len=d.length()

@@ -127,6 +127,7 @@ function fieldSight(b,target){
 }
 function spottedForArtillery(b,target){
  if(!target||target.hp<=0||target.t===b.t||target.air||target===player&&time<front.safeUntil)return false
+ if(model51==='scout'&&b.t===player.t&&player.hp>0&&canSee(player,target))return true
  return units.some(u=>u.t===b.t&&u.hp>0&&u.role!=='howitzer'&&dist(u,target)<105&&(
   u.field?u.focus===target&&fieldSight(u,target):
   u.type==='tower'&&u.t?u.focus22===target&&towerSight22(u,target):

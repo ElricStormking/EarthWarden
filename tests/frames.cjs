@@ -1,0 +1,56 @@
+const assert=require('node:assert/strict')
+const expected={
+ standard:[900,600,8,265,320,320],scout:[700,360,11,440,260,280],
+ sniper:[780,450,8,400,280,460],tank:[1350,900,6,150,180,210],
+ mortar:[850,480,7,240,230,380]
+}
+const [hp,shield,pace,scan,light,main]=expected[model51]
+assert.deepEqual([player.hp,dur35,sensor28(player),reach51(false),reach51(true)],[hp,shield,scan,light,main])
+assert.equal(rival.hp,900);assert.equal(sensor28(rival),265)
+player.group.updateMatrixWorld(true)
+const bounds=new T.Box3().setFromObject(player.group)
+assert(Math.abs(bounds.max.y-9)<.001&&Math.abs(bounds.min.y)<.001,'height '+model51)
+front.enabled=false;next=Infinity;view=2;fp=true;units=[player,rival];rival.stun=Infinity
+keys={w:true};yaw=-Math.PI/2
+for(let j=0;j<160;j++)tick(1/60)
+assert(Math.abs(velocity.length()-pace)<.001,'walking')
+keys={};velocity.set(0,0,0)
+hit(rival,player,100)
+assert.equal(player.hp,hp-(model51==='tank'?75:100))
+reset17()
+assert.equal(ammo17,model51==='scout'?24:15)
+assert.equal(dur35,shield)
+startDrill(0)
+assert.equal(player.hp,hp);assert.equal(dur35,shield)
+stopDrill();lab=false;units=[player,rival];blocks=[];foliage=[];front.enabled=false
+Object.assign(player,{x:100,z:220})
+Object.assign(rival,{x:350,z:220,hp:900})
+rival.group.position.set(rival.x,0,rival.z);rival.group.updateMatrixWorld(true)
+if(model51==='tank'){
+ assert(!canSee(player,rival));assert(!alliedReport51())
+ const ally=unit(300,220,0,'bot')
+ assert.equal(alliedReport51(),rival)
+ ally.hp=0;assert(!alliedReport51())
+}
+if(model51==='scout')assert(spottedForArtillery({t:0},rival))
+const fire51=()=>{
+ yaw=-Math.PI/2;pitch=(250-30)/(380-30)*1.4-.8;heavy=true;ads=true
+ launch(player,new Vec(100,6,220),new Vec(1,0,0),true)
+ for(let i=0;i<260&&shells.length;i++)fly(1/60)
+}
+if(model51==='mortar'){
+ const obstruction={x:220,z:220,width:10,depth:20,height:16}
+ blocks.push(obstruction)
+ const ally=unit(350,222,0,'bot'),bystander=unit(350,224,1,'bot')
+ fire51();assert(rival.hp<900,'clear low wall')
+ assert.equal(ally.hp,36);assert.equal(bystander.hp,0)
+ obstruction.height=90;rival.hp=900
+ fire51();assert.equal(rival.hp,900,'intercept at high wall')
+}else{
+ fire51();assert.equal(rival.hp<900,main>=250,'direct fire range '+model51)
+ rival.x=510;rival.hp=900;rival.group.position.x=510
+ fire51();assert.equal(rival.hp<900,model51==='sniper','long-range shot '+model51)
+}
+units=[player,rival];player.hp=0;tick(1/60)
+assert.equal(player.hp,hp);assert.equal(dur35,shield)
+console.log('Frame, loadout, damage, sensor and respawn OK',model51)

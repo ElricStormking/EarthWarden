@@ -140,7 +140,7 @@ function canSee(a,b){
 function setupLab(active=false){touching45.clear();deck43=flight43=null;clearFront();stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
  for(let s of shells){scene.remove(s.line);s.line.geometry.dispose()}shells=[];velocity.set(0,0,0);kick=2;spread=.006;until=0;zoom=phase10=weight10=0;fp=ads=false;lab=true;end='';fast=1;paused=false;keys={};brain={};fire=false
  for(let u of units)if(u!==player&&u!==rival)u.group.visible=u.type!=='bot'
- Object.assign(player,{x:354,z:61,cd:0,exposed:0,hp:900});Object.assign(rival,{x:444,z:61,cd:0,hp:900,exposed:0})
+ Object.assign(player,{x:354,z:61,cd:0,exposed:0,hp:player.max});Object.assign(rival,{x:444,z:61,cd:0,hp:900,exposed:0})
  tx=399;tz=61;view=1;radius=116;pitch=1.16;yaw=0
  $('lab').textContent='北林停火';$('leaves').disabled=false;$('speed').textContent='1×';$('pause').textContent='暫停 P';$('breakB').disabled=true
 }
@@ -798,11 +798,35 @@ for(let j=-1;j<=1;j++)mesh(x+j*w*.37,h*.48,z,2,h,d+.4,0xb0a998)
 if(o.roofAccess!=='jump')mesh(x,h-.5,z+d*.28,w,2,d*.45,0x746e68)}
 else mesh(x,h/2,z,w,h,d,id.startsWith('N')?0x928472:id.startsWith('K')?0x737876:id.startsWith('S')?0xb07356:o.parent?0x99b2ac:0x899298)
 if(h>=2)blocks.push(o)}
+// Class tuning is separate from the nine-metre skeleton and ground clearance.
+const frames51={
+ standard:{name:'中型機甲',role:'均衡作戰',text:'沿用原型機的雙砲、盾牌和機動性。適合熟悉三路戰場。',hp:900,shield:600,walk:8,boost:28,range:320,light:320,scan:265,paint:0x23c4ff,plate:0x879292},
+ sniper:{name:'狙擊型',reload:3.6,hp:780,shield:450,walk:8,boost:28,range:460,light:280,scan:400,paint:0x57ccff,plate:0xc3d4e0,
+  role:'遠程直射',text:'重砲瞄準時散布縮至三分之一。從高點封鎖橋面。'},
+ scout:{name:'輕型偵察',hp:700,shield:360,walk:11,boost:35,range:280,light:260,scan:440,paint:0x55ecc1,plate:0x509289,
+  role:'輕裝機動',text:'移動最快，視野最遠。看見的敵人可供友軍榴彈砲定位。'},
+ tank:{name:'重型機甲',reload:3.6,hp:1350,shield:900,walk:6,boost:22,range:210,light:180,scan:150,paint:0xffb550,plate:0x92866a,
+  role:'前線防禦',text:'裝甲減免約 25% 火力傷害。依靠友軍回報接近敵人。'},
+ mortar:{name:'重砲型',blast:9,direct:185,splash:120,reload:4.5,hp:850,shield:480,walk:7,boost:25,range:380,light:230,scan:240,paint:0xb3a3ff,plate:0x8584aa,
+  role:'間接火力',text:'右鍵俯瞰，滑鼠上下調距。榴彈越過掩體打擊小隊。'}
+}
+for(const [id,spec] of Object.entries(frames51)){
+ spec.secondary=id==='scout'?'速射砲':'輕砲'
+ spec.primary=({standard:'重砲',scout:'短管砲',tank:'攻堅砲',sniper:'狙擊砲',mortar:'榴彈砲'})[id]
+}
+const requested51=typeof location==='undefined'?null:new URLSearchParams(location.search).get('frame')
+const model51=Object.hasOwn(frames51,requested51)?requested51:'standard'
+const frame51=frames51[model51]
+const range42=frame51.range
+function reach51(big){return big?frame51.range:frame51.light}
+function resist51(damage){return model51==='tank'?Math.round(damage*.75):damage}
+function indirect51(){return model51==='mortar'&&heavy&&!sword23}
 const home46={x:87,z:220}
 let player=unit(home46.x,home46.z,0,'mech')
 let rival=unit(713,220,1,'mech'),brain={},report={fired:0,duels:0,cover:0,states:new Set()}
-function robot(u){
- let c=teams[u.t],p=u.group,d=0x23303b,steel=0x879292
+player.hp=player.max=frame51.hp
+function robot(u,spec=null){
+ let c=spec?.paint||teams[u.t],p=u.group,d=0x23303b,steel=spec?.plate||0x879292
  u.legs=[]
  for(let i of [-1,1]){
  let q=new T.Group();q.position.set(i,4,0);u.legs.push(q);p.add(q)
@@ -813,8 +837,53 @@ function robot(u){
  u.hips=mesh(0,4.3,0,2.9,1.3,2,d,box,p);mesh(0,6.2,0,3,2.6,2.5,steel,box,p);mesh(0,6.6,1.34,2.6,1.4,.48,c,box,p)
  mesh(0,8.25,.3,1.6,1.5,1.6,d,box,p);mesh(0,8.4,1.16,1.3,.34,.16,0xffd762,box,p)
  u.gun=mesh(1.64,6,2.7,.74,.8,4.3,d,box,p)
+ // Combat variants retain the same standing height and leg joints.
+ if(!spec||spec===frames51.standard)return
+ const trim=0x293847,lamp=0xbefaff
+ const plate=(x,y,z,w,h,l,color=steel,parent=p)=>mesh(x,y,z,w,h,l,color,box,parent)
+ for(const i of [-1,1]){
+  const leg=u.legs[i>0?1:0]
+  plate(i*.72,-2.5,0,.19,1.55,1.25,steel,leg)
+  plate(i*.82,6.45,1.61,.66,.65,.12,trim)
+  for(let j=0;j<3;j++)plate(i*.82,6.25+j*.2,1.69,.59,.06,.08,steel)
+  plate(i*1.95,5.24,1.42,.73,.22,.16,c)
+  plate(i*1.12,5.2,-2.18,.5,1.13,.32,c)
+  if(spec===frames51.tank){
+   plate(i*1.98,6.93,0,1.58,1.85,2.85)
+   plate(i*2.0,7.45,1.46,1.42,.25,.09,c)
+   plate(i*2.08,5.25,.84,1.23,1.72,1.8)
+   plate(i*1.05,5.68,1.35,.87,.8,.32)
+   plate(0,-2.58,1,1.57,1.6,.58,steel,leg)
+   plate(0,-2.8,1.3,1.25,.23,.08,c,leg)
+   plate(i*1.12,4.33,.95,.96,1.52,.63)
+   plate(i*.77,7.53,-1.83,1.35,.97,1.18)
+  }else if(spec===frames51.scout){
+   plate(i*1.34,7.38,-1.6,.36,2.34,1.08,c)
+   plate(i*1.34,8.55,-1.6,.36,.15,1.08,lamp)
+   plate(i*.86,8.12,-.12,.31,.67,.94,steel)
+   plate(i*.86,8.7,-.38,.085,.6,.085,c)
+   plate(i*.5,-2.6,-1,.6,1.75,.65,trim,leg)
+  }else if(spec===frames51.mortar){
+   plate(i*1.05,7.17,-1.95,1.53,3.1,1.76)
+   plate(i*1.05,8.42,-1.95,1.56,.28,1.8,c)
+   for(let j=0;j<3;j++)plate(i*1.05,6.4+j*.55,-2.88,1.02,.29,.14,trim)
+   plate(i*2.07,7.12,1.24,.92,.75,.31,steel)
+  }else{
+   plate(i*.9,8.22,-.1,.34,.88,.92)
+   plate(i*1.95,7.23,1.28,1.05,.33,.21,steel)
+   plate(i*.7,7.3,-2.1,.6,1.86,.52,steel)
+  }
+ }
+ if(spec===frames51.sniper){
+  plate(0,8.35,1.29,.58,.58,.21,trim)
+  plate(0,8.35,1.42,.31,.31,.09,c)
+  plate(0,0,.86,.61,.59,.87,trim,u.gun)
+  plate(0,0,1.24,.78,.8,.055,c,u.gun)
+  plate(0,.66,.15,.51,.41,.34,steel,u.gun)
+ }
+ if(spec===frames51.mortar)u.gun.scale.set(1.12,1.19,3.65)
 }
-robot(player);robot(rival)
+robot(player,frame51);robot(rival)
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b))
 function navigate(a,b){
  const num=801*441,q=new Int32Array(num),parent=new Int32Array(num),s=Math.round(a.x)+801*Math.round(a.z)
@@ -828,11 +897,41 @@ function navigate(a,b){
  let arr=[];for(let j=best;j!==s;j=parent[j])arr.push({x:j%801,z:j/801|0});return arr.reverse()
 }
 let result='',until=0
+// Reports contain bearing and range, not an unrestricted through-wall view.
+function alliedReport51(){
+ if(lab||!(model51==='tank'||model51==='mortar'))return null
+ const limit=frame51.range+100
+ const targets=units.filter(b=>b.t&&b.hp>0&&!b.site&&dist(player,b)>sensor28(player)&&dist(player,b)<limit)
+ targets.sort((a,b)=>dist(player,a)-dist(player,b))
+ for(const b of targets){
+  if(units.some(u=>u!==player&&!u.t&&u.hp>0&&u.role!=='howitzer'&&dist(u,b)<105&&
+    (u.field?fieldSight(u,b):['tower','bot'].includes(u.type)&&canSee(u,b))))return b
+ }
+ return null
+}
+let reportAt51=0
+function report51(){
+ const tag=$('intel51')
+ tag.hidden=view!==2||lab||!['tank','mortar','scout'].includes(model51)
+ if(tag.hidden||time<reportAt51)return
+ reportAt51=time+.35
+ if(model51==='scout'){
+  const count=units.filter(u=>u.hp>0&&u.t&&!u.site&&!u.air&&dist(player,u)<frame51.scan&&canSee(player,u)).length
+  tag.textContent='偵察回報　'+count+' 個地面目標'
+  return
+ }
+ const b=alliedReport51()
+ if(!b){tag.textContent='友軍偵察　尚無遠處回報';return}
+ tag.textContent='友軍偵察　'+(b===rival?'敵機':b.spec?.name||'步兵')+'　'+heading(Math.atan2(player.x-b.x,player.z-b.z))+'　'+Math.round(dist(player,b))+' m'
+}
 function feedback(){
- let d=Math.round(scoped46?muzzle46().distanceTo(aim):dist(player,aim)),cd=Math.max(0,player.cd)
+ report51()
+ $('heavy14').textContent='2 '+frame51.primary
+ $('light14').textContent='1 '+frame51.secondary
+ let d=Math.round(indirect51()?dist(player,target51()):scoped46?muzzle46().distanceTo(aim):dist(player,aim)),cd=Math.max(0,player.cd)
  $('moves').hidden=view!==2;$('moves').textContent=moveText(); $('hud').hidden=view!==2
- $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠 · Y 連續轉向')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?(scoped46?'重砲 · 狙擊 2×':ads?'重砲 · 中鍵或左 Alt 2×':'重砲'):'輕砲 '+ammo17+'/15')+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>320?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
- $('hud').style.borderImage='linear-gradient(to right,#61ffd1 '+(Math.max(0,100-100*cd/(heavy?3:ammo17?gap17:reload17)))+'%,#425969 0) 1'
+ $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠 · Y 連續轉向')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?(indirect51()?'榴彈砲 · 右鍵俯瞰 · 上下調距':frame51.primary+(scoped46?' · 狙擊 2×':ads?' · 中鍵或左 Alt 2×':'')):frame51.secondary+' '+ammo17+'/'+capacity51)+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>reach51(heavy)?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
+ $('hud').style.borderImage='linear-gradient(to right,#61ffd1 '+(Math.max(0,100-100*cd/(heavy?(frame51.reload||3):ammo17?gap17:reload17)))+'%,#425969 0) 1'
  $('dot').style.color=time<until&&result.startsWith('命中')?'#ff9260':cd>0?'#ffd283':'#73ffce'
 }
 function range21(u){return u.type==='tower'?(u.t?115:86):u.type==='bot'?50:55}
@@ -946,7 +1045,7 @@ function clear(a,b,h){
  }
  return true
 }
-function hit(a,b,damage){if(b===player&&guard35(a.x-b.x,a.z-b.z)){damage=absorb35(damage);if(!damage){incoming16(a.x-b.x,a.z-b.z,0,dur35?'盾牌格擋':'盾牌破碎');return}}if(b===player&&b.hp>0&&damage>=b.hp)fatal19={point:new Vec(b.x,5+elevation42(b),b.z),dir:new Vec(a.x-b.x,a.route?-3:6,a.z-b.z).normalize(),label:(a.route?'步兵':'砲塔')+' · 來向示意，無部位判定'}
+function hit(a,b,damage){if(b===player&&guard35(a.x-b.x,a.z-b.z)){damage=absorb35(damage);if(!damage){incoming16(a.x-b.x,a.z-b.z,0,dur35?'盾牌格擋':'盾牌破碎');return}}if(b===player)damage=resist51(damage);if(b===player&&b.hp>0&&damage>=b.hp)fatal19={point:new Vec(b.x,5+elevation42(b),b.z),dir:new Vec(a.x-b.x,a.route?-3:6,a.z-b.z).normalize(),label:(a.route?'步兵':'砲塔')+' · 來向示意，無部位判定'}
 if(b===player)incoming16(a.x-b.x,a.z-b.z,Math.min(b.hp,damage),a.route?'步兵':'砲塔');b.hp-=damage;fx.push({l:path([[a.x,a.z],[b.x,b.z]],0xffec88,a.route?1.6:a.type==="mech"?6:10),age:.18});if(elevation42(b))fx[fx.length-1].l.geometry.setFromPoints([new Vec(a.x,a.type==="tower"&&a.t?22.5:8,a.z),new Vec(b.x,sightY42(b,6),b.z)]);if(a.lane>=0)shots[a.lane]++}
 function legal(x,z){return (!drill||inDrill(x,z,3))&&x>3&&x<797&&z>3&&z<437&&grid.charCodeAt(Math.round(z)*801+Math.round(x))&&!(broken&&x>=343&&x<=457&&z>=337&&z<=383)}
 const passBits=atob('/////////////////////////////////////////////////////////////////z8AAOD//////////wPA//////////////////////////////////////////////////////////////////////////////////////////////////////////////////8/AAAA/v////////8HgP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////fwAAAOD/////////DwD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AAAAA/v///////x8A/v//////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAOD///////8/APz//////////////////////////////////////////////////////////////////////////////////////////////////////////////////wEAAAAA/v//////fwD4////////////////////////////////////////////////////////////////////////////////////////////AID///////////////////8DAAAAAOD///////8A8P////////////////////////////////////////////////////+//////////////////////////v/////////+/wEA//7//////wAAAAD+////AwAAAAAA/v//////AeD///////+///////////////////////f/////////////////////P/73///3//////+///////////j/////////+P8DAP74//////8BAAAA7P///wcAAAAAAPz//////wPA////////P/7////////////////////H//////////////7///9////+x///x/////7/P/7f///+///7/9////////v/BwD8+///93//AwAAAIj///8PAAAAAAD8////v/8HgH/////////+/////////f//////////3//+///////////4////f/z//9///9/////4///+H///+P////8f/////////w8A+P+//8d//AcAAACw////DwAAAAAA+P///z/+DwB//P/////////////3//H////+////////+P////+/////+//////9////////////+////3////v/////f/////////8fAPD/P/7f//0PAAAA4P///x8AAAAAAPD//////h8A/v3/////////f///x//3////+P////////v/////P/7///////////////////////////////////////////f/////PwDg///+////HwAAAMD///8/AAAAAADw/+////8/APz//////////3/8/9////////v////////////////+/////////////////////////////////3/////////H/////38AwP///////z8AAACA////PwAAAAAA4P+P////fwD4/////7///////f///////////3//v///////3/////////////////////////////////////9//P//////3///////AID///////9/AAAAAP///38AAAAAAMD/v/////8A8P////8//v////////////////9//D/+/////x////////////////////////////////////////3//////////////wEA/////////wAAAAD+/9//AAAAAADA////////AeD///////7///////////////////3//v////9///////////////////////////////////////////////////////8DAP7///////8BAAAA/P8f/wAAAAAAgP///////wPA////7///////////////7///////////////////////////////////PwDg//////8fAPD/////////////////////BwD8////////AwAAAPj/f/8BAAAAAAD///////8HgP///4///////////////4//////////////////DwD4/////////////38AwP//////PwDg//////////////////v//w8A+P///////wcAAADw////AwAAAAAA////////DwD///+///////////////+//////////////////x8A8P//////////////AID//f///38AwP/////////////////j//////////////8PAAAA4N///wMAAAAAAP7//////x8A/v////////////////////////////////////8/AOD////7////9////wEA//H/////AID/////////////////7///////////////HwAAAMAf//8HAAAAAAD8//////8/APz///////////////////////////////////3/fwDAPwDg4////8f///8DAP73v////wEA/////////////////////////////////z8AAACAf///DwAAAAAA/P//////fwD4+7////////////////v////////////f///x//8AgH8AwO/////f////BwD8/z/+//8DAP7v////////////////////////3///9/9/AAAAAP///w8AAAAAAPj///////8A8OM//v/////////////j////////////H///9///AQD/AID//////////w8A+P///v//BwD8j////////////////////////x///8f//wAAAAD+//8fAAAAAADw/x8AAADAAeDv//7/////////////7////////////3///////wMA/gEA//////////8fAPD//////w8A+L////////////////////////9////f/38BAAAA/P//PwAAAAAA8P8/AAAAgAPA//////////////////////////////////////8HAPwDAP7/////////PwDg//////8fAPD///////////////////////////////9/AAAAAPj//38AAAAAAOD/fwAAAAAHgP////////////////////////f/////////////DwD4BwD8/////////38AwP///3//PwDg/////////////////////////////////wUAAADw//9/AAAAAADA//8AAAAADgD////////////////////////H/////////////x8A8A8A+P//////////AID///9//H8AwP////////////////////////////////8PAAAA4P///wAAAAAAwP//AQAAABwA/v//////////////////////3/////////////8/AOAfAPD///////9//wEA//////3/AID//////////////////wcAAAAA////////HwAAAMD///8BAAAAAID//wMAAAA4APz/////////////////////////////////////fwDAPwDg////////f/wDAP7//////wEA//////////////////8PAAAAAP7//////z8AAACA////AQAAAAAA//8HAAAAcAD4//////////////////////////////////////8AgH8AwP/////////9/////////////wMAfv//////////////HwAAAAD8//////9/AAAAAP///wMAAAAAAP//DwAAAOAA8P////////////////////v/////////////////////AID//f////////////////////8HAHz8/////////////z8AAAAA+P///////wAAAAD+//8HAAAAAAD+/x8AAADAAeD////////////////////j/////////////////////wEA//H/////////////////////DwD4/f////////////9/AAAAAPD///////8BAAAA/P//BwAAAAAA/P8/AAAAgAPA///////////////////+7//////////f//////////8DAP73/////////////////////x8A8P///////////////wAAAADg////////AwAAAPj//w8AAAAAAPz/fwAAAAAHgP//////////////////+P8/AOD/////H////////////////////////////wCA//////8/AOD///////////////8BAAAAwP///////wcAAADwv/8fAAAAAAD4//8AAAAADgD///////////////////v/fwDA//f//3//+/////////////////////////8BAP//////fwDA////////////////AwAAAID///////8PAAAA4D/+HwAAAAAA8P//AQAAABwA/v////////////////////8AgP/H/////+P/////////////////////////AwD+//////8AgP///////////////wcAAAAA////////HwAAAMD//j8AAAAAAPD//wMAAAA4APz/////////////////////AQD/3//////v/////////////////////////wcA/P//////AQD///////////////8PAAAAAP7//////z8AAACA//9/AAAAAADg//8HAAAAcAD4/////////////////f///wMA/v//f///////////////9//////v//////8PAPj//////wMA/v//////////////HwAAAAD8//////9/AAAAAP//fwAAAAAAwP//DwAAAOAA8P////////////////H///8HAPz//3/8////////f////8f/////j///////HwDw//////8HAPz//////////////z8AAAAA+P///////wAAAAD+//8AAAAAAID//x8AAADAAeD////////////////3////DwD4/////f///////3/8///f/////7///////z8A4P//f//7DwD4//////////////9/AAAAAPD/////////////////AQAAAACA//c/AAAAgAPA/////////////////////x8A8P////////////v//f/////////////f/79/AMD//3/84x8A8P///////////////wAAAADg/////////////////wEAAAAAAP/HfwAAAAAHgP////////////////////8/AOD/////////f//j////////////////H/8//gCA/////e8/AOD///////////////8BAAAAwP/////////////3//8DAAAAAAD+3/8AAAAADgD/////////////////////fwDA/////////3/87////////////////3////4BAP//////////////////////////AwAAAID/////////////x///BwAAAAAA/v//AQAAABwA/v////////////////////8AgP///////////f//////////////////////AwD+/////////////////////////wcAAAAA/////////////9///////////////wMAAAA4APz/////////////////////AQD//////////////////////////////////wcA/P////////////////////////8PAAAAAP7///////////////////////////8HAAAAcAD4/////////////////////wMA/v/////////////////////+//////////8PAPj/////////////////////////HwAAAAD8////////////////////////////DwAAAOAA8P////////////////8AAAAA/v//////////////////////+P//////////////////////AwD+/////////////z8AAAAA+P///////////////////////////x8AAADAAeD/////////////////AQAAAPz///////////////////////v//////////////////////wcA/P////////////9/AAAAAPD///////////////////////////8/AAAAgAPA/////////////////wMAAAD4//////////////////////////////////////////////8PAPj3/////////////wAAAADg////////////////////////////fwAAAAAHgP////////////////0HAAAA8P/////7//////////////f/////////////////////////HwDwx/////////////8BAAAAwP////////////////////////////8AAAAADgD////////////////xDwAAAOD///f/4//////////////H///////v/////////////////z8A4N//////////////AwAAAID/////////////////////////////AQAAABwA/v//////////////9x8AAADA///H/+////////////3/3///////j/////f//////w8A+P9/AMD//////////////wcAAAAA/////////////////////////////wMAAAA4APz///////////////8/AAAAgP//3//////////////x/////////7/////H//////8fAPD//wCA//////////////8PAAAAAP7///////////////////////////8HAAAAcAD4////////////////fwAAAAD/////////////////9///////////////3///////PwDg//8BAP//////////////HwAAAAD8////BwAA/v//////////////////DwAAAOAA8P////////////////8AAAAA/v//////v///AwD+/////////////////////////38AwP//AwD+/////////////z8AAAAA+P///w8AAPz//////////////////x8AAADAAeD/////////////////AQAAAPz//////z/+/wcA/P//////////////////////////AID//wcA/P////9/AADw//9/AAAAAPD///8fAAD4/////////////////////////wPA/////////////////wMAAAD4/////////v8PAPj//////////////9/////////+/wEA//0PAPj//////wAA4P///wAAAADg////PwAA8P////////////////////////8HgP////////////////8HAAAA4P//////////HwDw//////+///////8f/////+//+P8DAP7xHwDw//////8BAMD///8BAAAAwP///38AAOD/////////////////////////DwD///8HAAAA////////DwAAAID//////////z8A4P//////P/7/////f/////+P//v/BwD89z8A4P//////AwCA////AwAAAID/////AADA/////////////////////////x8A/v//DwAAAP7//////x8AAACA//////////9/AMD////////+////////////v////w8A+P///////////wcAAP///wcAAAAA/////wEAgP////////////////////////8/APz//x8AAAD8//////8/AAAAgP///////////wCA////3/////////////////////8fAPD///////////8PAAD+//8PAAAAAP7///8DAADg////////////////////////fwD4//8/AAAA+P//////fwAAAAD///////////8BAP///x//////////////////////PwDg////////////HwAA/P//HwAAAAD8////BwAAwP////////////////////////8A8P//fwAAAPD///////8AAAAA/v//////////AwD+//9//////////////////////38AwP///////////z8AAPj/////AQAA+P///w8AAID/////////////////////////AeD/AQAAAADg////////AQAAAPw/AACA/////wcA/P//////////////////////////AID//9////////9/AAAA/////wMAAPD///8fAAAA/////////////////////////wPA/wMAAAAAwP///////wMAAAD4fwAAAP////8PAPj/////HwDw//////////////////////8f/////////wAAAP7///8HAADg////PwAAAP7////////////////////f//8HgP8HAAAAAID///////8HAAAA8P8AAAD+////HwDw/////z8A4P////////v//v//////////f///3/////8BAAD8////DwAAwP///38AAAD8////////////////////H///DwD/DwAAAAAA////////DwAAAOD/AQAA/P///z8A4P////9/AMD////////j//j//////////////x//////AwAA+P///x8AAID//wMAAAAA+P///////////////////3///x8A/h8AAAAAAP7//////x8AAADA/wMAAPj/v////////////wCA////////7//7//////////////9/AwAAAAAAAPD///8/AAAA//8HAAAAAPD///////////////////////8+APw/AAAAAAD8//////8/AAAAgP8HAADw9z/+//////////8BAP/////////////////v/////////wcAAAAAAADg////fwAAAP7/DwAAAADg////////////////////////eAD4fwAAAAAA+P//////fwAAAAD/DwAA4Mf//v//////////AwD+////////////7///j/////////8PAAAAAAAAwP////8AAAD8/x8AAAAAwP////////////////////////sA8P8AAAAAAPD///////8AAAAA/h8AAMDf/////////////wcA/P///////////4///7//////////HwAAAAAAAID/////AQAA+P8/AAAAAID/////////////////////////AeD/AQAAAADg////////AQAAAPw/AACA///////////9//8PAPj////f//////+//////////////z8AAAAAAAAA/////wMAAPD/fwAAAAAA/////////////////////////wPA/wMAAAAAwP///////wMAAAD4fwAAAP//////////8X//HwDw////H/////////////////////9/AAAAAAAAAP7///8HAADg//8AAAAAAP7///////////////////////8HgP8HAAAAAID///////8HAAAA8P8AAAD+//////////d//D8A4P///3//////////////7////////wAAAAAAAAD8////DwAAwP//AQAAAAD8////////////////////////DwD/DwAAAAAA////////DwAAAOD/AQAA/P////////////1/AMD//////////////////4////////8BAAAAAAAA+P///x8AAID//wMAAAAAeAAA/////////////////////x8A/h8AAAAAAP7//////x8AAADA/QMAAPj//////////////wCA//////////////////+///v/////AwAAAAAAAPD///////////8HAAAAAPAAAP7///////////////////8/APw/AAAAAAD8//////8/AAAAgPEHAADw//////////////8BAP/////////////////////j/////wcAAAAAAADg////////////DwAAAADgAQD8////////////////////fwD4fwAAAAAA+P//////fwAAAAD3DwAA4P//////f///////////////////////////////7/////8PAAAAAAAAwP///////////x8AAAAAAAAA+P///////////f////////8A8P8AAAAAAPD///////8AAAAA/h8AAMD//////3/8//////////////////////8BAP//////////HwAAAAAAAID///////////8/AAAAAAAAAPAPAAAAAADA//H/////////AeD/AQAAAADg//////////////8/AACA//////3//f////////////////9/////AwD+/////////z8AAAAAAAAA////////////fwAAAAAAAADgHwAAAAAAgP/3/////////////wMAAAAAwP//////////////fwAAAP/////x////////////////////f/z//wcA/P////////9/AAAAAAAAAP7///////////8AAAAAAAAAwB8AAAAAAID///////////////8HAAAAAIDv//////////////8AAAD+////9//////////////////////9v/8PAPj//////////wAAAAAAAAD8////////////AQAAAAAAAIA/AAAAAAAA////////////////DwAAAAAAj///////////////AQAA/P///////3///////////3///9///z/+HwDw//////////8BAAAAAAAA+P///////////wMAAAAAAAAAPwAAAAAAAP///////////////x8AAAAAAL7//////////////wMAABgA8P////9//P//3/////9//P8f/////j8A4P//////////AwAAAAAAAPD///////////8HAAAAAAAAAH4AAAAAAAD+//////////////8/AAAAAAD8//////////////8HAAAwAOD///////3//x////////3/f/////9/AMD//////////wcAAAAAAADg////////////DwAAAAAAAAB8AAAAAAAA/v//////////////fwAAAAAA+P//////////////DwAAYADA//////////9//////////////////wCA//////////8PAAAAAAAAwP///////////x8AAAAAAAAAeAAAAAAAAP7///////////////8AAAAAAPD//////////////x8AAMAAgP///////////////f////////////8BAP//////////HwAAAAAAAID///////////8/AAAAAAAAAPAAAAAAAAD8////////////////AQAAAADg//////////////8/AACAAQD/////////v/////H/////////////AwD+/////////z8AAAAAAAAA////////////fwAAAAAAAADgAAAAAAAA/P///////////////wMAAAAAwP////////////9/fwAAAAMA/v///////z/+///3/////////////wcA/P////////9/AAAAAAAAAP7///////////8AAAAAAAAAwAEAAAAAAPj///////////////8HAAAAAID/////////////f/wAAAAGAPz//////////v////////////////8PAPj//f///////wAAAAAAAAD8////////////AQAAAAAAAIABAAAAAAD43///////////////DwAAAAAA///////////////9AQAADAD4//f/////////////////////////HwDw//H///////8BAAAAAAAA+P///////////wMAAAAAAAAAAwAAAAAA8B///////////////x8AAAAAAP7/BwDA/////////wMAABgA8P/H///////////////////////////////3////////AwAAAAAAAPD///////////8HAAAAAAAAAAIAAAAAAPB////9//////////8/AAAAAAD8/w8AgP////////8HAAAwAOD/3////////////////////////////////////////wcAAAAAAAD+////////////DwAAAAAAAAAAAAAAAADw////8f//////////fwAAAAAA+P8fAAD/////////DwAAYADA///////////////////////////7//////////////8PAAAAAAAA/P//AAD4/////x8AAAAAAAAAAAAAAAAA4P////f///////////8AAAAAAPD/PwAA/v///////x8AAMAAgP////////////////////3/////4///////////////HwAAAAAAAPj//wEA8P////8/AAAAAAAAAAAAAAAAAOD/////////////////AQAAAADg/38AAPz///////8/AACAAQD////////////////////xv////+//3//v/////////z8AAAAAAADw//8DAOD/////fwAAAAAADwAAAAAAAADA/////////////////wMAAAAAwP//AAD4////////fwAAAP//////////////////////9z/+/////x//j/////////9/AAAAAAAA4P//BwDA//////8AAAAAAB4AAAAAAAAAwP////////////////8HAAAAAID//wEA8P////////8AAAD+//////+///////9//////////v////9//7///////////wAAAAAAAMD//w8AgP//////AQAAAAD8/x8AAAAAAID/////////////////DwAAAAAA//8DAOD/////////AQAA/P//////P/73////f/z/////////9/////////////////8BAAAAAACA//8fAAD//////wMAAAAA+P8fAAAAAACA/////////////////x8AAAAAAAAABgDA/////////wMAAPj////////+x//////9/////////8f/////////////////AwAAAAAAAP//PwAA/v////8HAAAAAPD/PwAAAAAAgP////////////////8/AAAAAAAAAAwAgP////////8HAADw/////////9/////////////////fDwD4/////////////////////////38AAPz/////DwAAAADg/z8AAAAAAAD/////////////////fwAAAAAAAAAYAAADAADg////DwAA4P///////////////////////////x8A8P////////8PAADg////////////AAD4/////x8AAAAAwAAAAAAAAAAA/3////////////////8AAAAAAAAAMAAABgAAwP///x8AAMD////////////f//////////8AgP8/AOD/AQD/////DwAAgP///////////wEA8AfA//8/AAAAAIABAAAAAAAAAP5//P//////////////AQAAAAAAAGAAAAwAAID///8/AACA////////////H///////////AQD/fwDA/wMA/v///x8AAAD///////////8DAOAPgP//fwAAAAAAAwAAAAAAAAD+//3//////////////wMAAAAAAADAAAAYAAAA////fwAAAP///////////3///////////wMA/v8AgP8HAPz///8/AAAA/v//////////BwDAHwD///8AAAAAAAYAAAAAAAAA/P////////////////8HAAAAAAAAgAEAMAAAAP7///8AAAD+//////////////////////8HAPz/AQD/DwD4////fwAAAPz//////////w8AgD8AAAAAAAAAAAAMAAAAAAAAAPz///////3/////////DwAAAAAAAAADAGAAAAD8////AQAA/P////7/////////////////DwD4/wMA/h8A8P////8AAAD4//////////8fAAB/AAAAAAAAAAAAGAAAAAAAAAD8///////x/////////x8AAAAAAAAABgDAAAAA+P///wMAAPj////4fwDA////////////7x8A8P8HAPw/AOD/////AQAA8P//////////PwAA/gAAAAAAAAAAADAAAAAAAAAA+P//////9////38AAAA8AAAAAAAAAAwAgAEAAPD///8HAADw////+/8AgP///////v///48/AOD/DwD4fwDA/////wMAAOD//////////38AAPwBAAAAAAAAAABgAAAAAAAAAPD///////////9/AAAAcAAAAAAAAAAYAAADAADg////DwAA4L//////AQD///////j///+/fwDA/x8A8P8AgP////8HAADA//7/////////AAD4AwAAAAAAAAAAwAAAAAAAAADg/////////////wAAAOAAAAAAAAAAMAAABgAAwP///x8AAMA//v///wMA/v/////7//////8AgP8/AOD/AQD/////DwAAgP/4/////////wEA8AcAAAAAAAAAAIABAAAAAAAAgP////////////8BAADAAQAAAAAAAGAAAAwAAID///8/AACA//7///8HAPz/////////////AQB/fwDA/wMA/v///x8AAAD/+/////////8DAOAPAAAAAAAAAAAAAwAAAAAAAAD+////////////AwAAgAMA4P//DwDAAAAYAAAA////fwAAAP//////DwD4/////////////wMAfvwAgP8HAPz///8/AAAA/v//////////BwDAHwAAAAAAAAAAAAYAAAAAAAAA+P///x8AAAAAAAAAAAAHAMD//////wEAMAAAAP7///8AAAD+/////x8A8P////////////8HAPz9////DwD4////fwAAAPz//////////w8AgD8AAAAAAAAAAAAMAAAAAAAAAPD///8/AAAAAAAAAAAADgCA//////8DAGAAAAD8////AQAA/P////8/AOD/+///////////DwD4/////x8A8P////8AAAD4//////////8fAAB/AAAAAAAAAAAAGAAAAAAAAADA////fwAAAAAAAAAAABwAAP//////BwDAAAAA+P///wMAAPj/////fwDA/+P/////////////////////////////AQAA8P//////////PwAA/gAAAAAAAAAAADAAAAAAAAAAAP////8AAAAAAAAAAAA4AAD+/////w8AgAEAAPD///8HAADw//////8AgP/v//////////8AgP///////////////wMAAOD//////////38AAPwBAAAA8P8DAABgAAAAAAAAAAD+////AQAAAAAAAAAAcAAA/P////8fAAADAADg////DwAA4P//////AQD/////////////AQD///////////////8HAADA////////////AAD4AwAAAOD/BwAAwAAAAAAAAAAA+P///wMAAAAAAAAAAOAAAPj/////PwAABgAAwP///x8AAP7//////wMA/v///////////wMA/v//////////////DwAAgP///////////wEA8AcAAADA/w8AAIABAAAAAAAAAOD///8HAAAAAAAAAADAAQDw/////38AAAwAAID///8/AAD8//////8HAPz/////f/////8HAPz//////////////x8AAAD///////////8DAOAPAAAAgP8fAAAAAwACAAAAAACA////DwAAAAAAAAAAgAMA4P//////AAAYAAAA////fwAA+P///////////////n/8////DwD4////7/////////8/AAAA/v//////////BwDAHwAAAAD/PwAAAAYABAAAAAAAAP///R8AAAAAAAAAAAAHAMD//////wEAMAAAAP7///8AAPD///////////////j//f///x8A8P///4//////////fwAAAHz//////////w8AgD8AAAAAHgAAAAAMABgAAAAAAAD8//H/AwAAAAAeAAAADwCA//////8DAGAAAAD8////AQDg///////////////7//////8/AOD///+///////////8AAAB4/P////////8fAAB/AAAAADwAAAAAGAAwAAAAAAAA8P/3/wcAAAAA/P///x8AAP//////BwDAAAAA+P///wMAwP///f//////////////////fwDA////////////////AQAA8P3/////////PwAA/gAAAAB4AAAAADAA4AAAAAAAAOD///8PAAAAAPj/////AAD+/////w8AgAEAAPD///8HAID///H///////////////////8AgP///////////////wMAAOD///////8A/H8AAPwBAAAA8AAAAABgAMABAAAAAACA////HwAAAADw/////wEA/P////8fAAADAADg////DwAA///3////////////////////AQD/7//////9//////8HAADA////////Afj/AAD4AwAAAOABAAAAwACABwAAAAAAAP7//z8AAAAA4P////8DAPj/////PwAABgAAwP///x8AAP7//////////////////////wMA/o//////8f//////DwAAgP///////wPw/wEA8AcAAADAAwAAAIABAB8AAAAAAAD8//9/AAAAAMD/////BwDw/////38AAAwAAID///////////////////////////////8HAPy///////f//////x8AAAD///////8H4P8DAOAPAAAAgAcAAAAAAwB+AAAAAAAA8P///wAAAACA/////w8A4P//////AAAYAAAA/////////////////////////x8A8P//DwD4//////////////8/AAAA/v//////D8D/BwDAHwAAAAAPAAAAAAIAgAAAAAAAAMD///8BAAAAAP//f/8fAMD//////wEAMAAAAP7///////////////////////8/AOD///8HAPz/////////////fwAAAPz//////x+A/w8AgD8AAAAAHgAAAAAEAAADAAAAAAAA////AwAAAAD+/3/8PwCA//////8DAGAAAAD8////////////////////+///fwDA////DwD4//////////////8AAAD4//////8/AP8fAAB/AAAAADwAAAAACAAADgAAAAAAAP7//wcAAAAA/P///X8AAP//////BwDAAAAA+P///////////////////+P///4AgP///x8A8P//////////////AQAA8P//////fwD+PwAA/gAAAAB4AAAAABAAABwAAAAAAAD4//8PAAAAAPj/////AAD+/////w8AgAEAAPD////////////////////v///4AQD///8/AOD//////////////wMAAOD///////8A/H8AAPwB8P///wAAAAAgAAB4AAAAAAAA4P//HwAAAADw/////wEA/P////8fAAADAADg////////////////////////+wMA/v//fwDA//////////////8HAADA////////Afj/AAD4A+D///8BAAAAQAAA8AEAAAAAAMD//z8AAAAA4P////8DAPj/////PwAABgAAwP////////////////////////8HAPz///8AgP//////////////DwAAgP///////wPw/wEA8AfA////AwAAAAAAAOADAAAAAAAA//9/AAAAAMD/////BwDw/////38AAAwAAID/////////////////////////DwD4////AQD//////////////x8AAAD///////8H4P8DAOAPgP///wfABwAAAADADwAAAAAAAPz//wAAAACA/////w8A4P//////AAAYAAAA/////////////////////////x8A8P///wMA/v///////9////8/AAAA/v////+/D8D/BwDAHwD///8PgA8AAAAAgD8AAAAAAAD4//8BAAAAAP////8fAMD//////wEAMAAAAP7///////////////////////8/AOD///8HAPz///////8f////fwAAAPz/////Px6A/w8AgD8A/v//HwAfAAAAAAD/AAAAAAAA4P//AwAAAAD+////PwCA//////8DAOD/AYD/////////////////////////fwDA////DwD4////////f/////8AAAD4//////8+AP8fAAB/APx//z8APgAAAAAA/gEAAAAAAID//wcAAAAA/P///38AAP//////BwDA/wMA//////////////////////////8AgP///x8A8P//////////////AQAA8P//////fwD+PwAA/gD4f/x/AHwAAAAAAPwHAAAAAAAA/v8PAAAAAPj/////AAD+/////w8AgP8HAP7/////////////////////////AQD///8/AOD//////////////wMAAAD4//////8A/H8AAPwB8P/9/wD4AAAAAAD4HwAAAAAAAPz/HwAAAADw/////wEA/P////8fAAD/DwD8f///////////////////////////////fwDA//////////////8HAAAA8P//////Afj/AAD4A+D///8B8AEAAAAA8D8AAAAAAADw/z8AAAAA4P////8DAPj/////PwAA/h8A+H/8////////////////////+///////////////////////////DwAAAOD//////wPw/wEA8AfA////A+ADAAAAAOD/AAAAAAAAwP9/AAAAAMD//+//BwDw/////38AAPw/APD//f///////////////////+P//////////////////////////x8AAADA//////8H4P8DAOAPgP///wfABwAAAADA/wMAAAAAAID//wAAAACA//+P/w8A4P//////AAD4///////////////////////////v/////////v////////////////8/AAAAgP//////D8D/BwDAHwD//////w8AAAAAgP8PAAAAAAAA/v8BAAAAAP//v/8fAMD//////wEA8P////////////////////////////////////j/////////////////fwAAAAD//////x+A/w8AgD8AAAAA//8fAAAAAAD/HwAAAAAAAPj/AwAA4P//////PwCA//////8DAOD////////////////////////////////////7////v/////////////8AAAAA/v////8/AP8fAAB/AAAAAPz/PwAAAAAA/n8AAAAAAADg/wcAAMD//////38AAP//////BwDA//////////////////////////v//////////////z/+////////////AQAAAPz/////fwD+PwAA/gAAAAD4/38AAAAAAPz/AQAAAAAAwP8PAACA////////AAD+/////w8AgP/////////////////////////j///3/////////////v///////////wMAAAD4//////8A/H8AAPwBAAAA8P//AAAAAAD4/wMAAAAAAAD/HwAAAP///////wEA/P////8fAAD///////9/gP//////////////7///x/////////////////////////8HAAAA8P//////Afj/AAD4AwAAAOD//wEAAAAA8P8PAAAAAAAA/D8AAAD+//////8DAPj/////PwAA/v///////wD//////////////////9//////////////////////////DwAAAOD//////wPw/wEA8AcAAADA9/8DAAAAAOD/PwAAAAAAAPh/AAAA/P//////BwDw/////38AAPz///8fAMAB/v///////////////////////////////////////////x8AAADA////f/8H4P8DAOAPAAAAgMf/BwAAAADA/38AAAAAAADg/wAAAPj//////w8A4P//////////////PwCAA/z///////////////////////////////////////////8/AAAAgP///3/8D8D/BwDAHwAAAADf/w8AAAAAgP//AQAAAAAAgP8BAADw////AAAeAMD//wEAAMD//////38AAAf4////////////////////////////+////////////////wAAAAD//////R+A/w8AgD8AAAAA/v8fAAAAAAD//wcAAAAAAAD/AwAA4P///wEAPACA//8DAACA////////AAAO8P///////////////////////////+P///////////////8BAOAB/v////8/AP//HwBwAAAAAPz/PwAAAAAA/v8fAAAAAAAA/AcAAMD///8DAHgAAP//BwAAAP///////wEAHOD///////////////9////////////v////////////////AwDAA/z/////fwD+/z8A4AAAAAD4/38AAAAAAPz7PwAAAAAAAPAPAACA////BwDwAAD+/w8AAAD+/////////z/A////////////////f/z//////9///////////////////wcAgAf4//////8A/P9/AMABAAAA8P//AAAAAAD44/8AAAAAAADAHwAAAP///w8A4AEA/P8fAAAA/P////////9/AAAAAPj////////////9//////8f/////f////////////8PAAAP8P//////Afj//wCAAwAAAOD//wEAAAAA8O//AwAAAAAAgD8AAAD+//////8DAPj/PwAAAPj//////////wAAAADw////////////////////f/////H/////////////HwAAHuD//////wPw//8BAAcAAADA//8DAAAAAOD//wcAAAAAAAB+AAAA/P//////BwDw/38AAADw//////////8BAAAA4P///////////v/////////////3/////////////z8AADzA//////8H4P//AwAOAAAAgP//BwAAAADA//8fAAAAAAAA/AAAAPj//////w8A4P//AAAA4P//////////AwAAAMD///////////j////9//////////////////////9/AAD4////////D8D//wcAHAAAAAD//w8AAAAAgP//fwAAAAAAAPgBAADw//////8fAMD//wEAAMD//////////wcAAACA///////////7////8f///////////////////////wAA8P///////x+A//8PADgAAAAA/v8fAAAAAAD///8AAAAAAADgAwAA4P//////PwCA//8DAACA//////////8PAAAAAP////////////////f///////////////////////8BAOD///////8/AP//HwBwAAAAAPz/PwAAAAAA/v//AwAAAAAAwAcAAMD//////38AAP//BwAAAP///////7//HwAAAAD+////////////////////////////////////////AwDA////////fwD+/z8A4AAAAAD4/38AAAAAAPz//w8AAAAAAAAPAACA////////AAD+/w8AAAD+//////8//j8AAAAA/P///////////////////////////////////////wcAgP////////8A/P9/AMABAAAA8Pv/AAAAAAD4//8/AAAAAAAAHgAAAP///////wEA/P8fAAAA/P////////5/AAAAAPj///////////////////////////////////////8PAAD//////////////wCAAwAAAODj////fwAA8P//fwAAAAAAADwAAAD+/v////8DAPj/PwAAAPj//////////wAAAADw////////////////////////////////////////HwAA/v////////////8BAAcAAADA7/////8AAOD/3/8BAAAAAABwAAAA/Pj/////BwDw738AAADw//////////8BAAAA4P////9//////////////////////////////////z8AAPz////////////3//8PAAAAgP//////AQDA/x//BwAAAAAA4AAAAPj7///f/w8A4I//AAAA4P//////////AwAAAMD/////f/z/////AAD+//9///////////////////9/AAD4////////////x///HwAAAAD//////wMAgP9//w8AAAAAAMABAADw////H/8fAMC//wEAAMD//////////wcAAACA////3//93////wEA/P//f/wfAMD//////////////wAA8P////8DAAAAgN///z8AAAAA/v////8HAAD///8/AAAAAACAAwAA4P//+3//PwCA//8DAACA//////////8PAAAAAP///x///x///f8DAPj////9PwCA//////////////8BAOD/////BwAAAAD///9/AAAAAPz/////DwAA/v///wAAAAAAAAcAAMD//+P//38AAP//BwAAAL//////////HwAAAAD+//9///9///H/BwDw/////38AAP//////////////AwDA/////w8AAAAA/v///wAAAAD4/////x8AAPz///8DAAAAAAAOAACA///v////AAD+/w8AAAA+/v///////z8AAAAA/P/////////3/w8A4P//////AAD+/////////////wcAgP////8fAAAAAPz///4BAAAA8P////8/AAD4////BwAAAAAAHAAAAP///////wEA/P8fAAAA/P7///////9/AAAAAPj//////////////////////wEA/N////////////8PAAD/////PwAAAAD4///4AwAAAOD/////fwAA8P///x8AAAAAADgAAAD+//////8DAPj/PwAAAPj//////////wAAAADw//////////////////////////8f////////////HwAA/v///38AAAAA8P//+wcAAADA//////8AAOD///9/AAAAAABwAAAA/P//////BwDw/38AAADw//////////8BAAAA4P//////////////////////////f////////////z8AAPz/////AAAAAOD///8PAAAAgP//////AQDA/////wAAAAAA8AAAAPj//////w8A4P//AAAA4P//////////AwAAAMD///////////////////////////////////////9/AAD4/////wEAAADA////HwAAAAD//////wMAgP////8AAAAAAMABAADw//////8fAMD//wEAAMD//////////wcAAACA/////////////////////////////////////////wD4//////8DAAAAgP///z8AAAAA/v////8HAAD/////AQAAAACAAwAA4P//////PwCA//8DAACA//////////8PAAAAAP////////////////////////////////////////8B8P//////BwAAAAD///9/AAAAAPz/////DwAA/v///wMAAAAAgAcAAMD//////38AAP//BwAAAP//////////HwAAAAD+////////////////////////////////////////A+D//////w8AAAAA/v///wAAAAD4/////x8AAPz///8DAAAAAAAPAACA////////AAD+/w8AAAD+/////////z8AAAAA/P///////////////////////////////////////wfA//////////////////8BAAAA8P////8/AAD4////BwAAAAAAHgAAAP///////wEA/P8fAAAA/P////////9/AAAAAPj///////////////////////////////////////8PgP//////////////////AwAAAOD//////////////w8AAAAAAD4AAAD+//////8DAPj/PwAAAPj//////////wAHAADw////////////////////////////////////////HwD//////////////////wcAAADA//////////////8PAAAAAAB8AAAA/P8/AAAAgP///38AAADw//////////8BDgAA4P///////////////////////////////////////z8A/v////////////////8PAAAAgP//////////AwD+/////////wAAAPj/fwAAAAD/////AAAA4P//////////AxwAAMD///////////////////////////////////////9/APz/////////////////HwAAAAD//////////wcA/P////////8BAADw//8AAAAA/v///wEAAMD//////////wc4AACA/////////////////////////////////////////wD4/////////////////z8AAAAA/v8HAAAA8P8PAPj/////////AwAA4P//AQAAAPz///8DAACA//////////8P8P///////////////////////wEAAAAAAAAAwP////////8B8P////////////////9/AAAAAPz/DwAAAOD/HwDw/////////////////wMAAAD4////BwAAAP//////////H+D//////////wEAAAAAAAAAwP8DAAAAAAAAAID/////////A+D//////////////////wAAAAD4/x8AAADA/z8A4P////////////////8HAAAA8P///w8AAAD+/////////z/A//////////8DAAAAAAAAAID/BwAAAAAAAAAA/////////wfA//////////////////8BAAAA8P8/AAAAgP9/AMD/////////////////DwAAAOD///8fAAAA/P////////9/gP//////////BwAAAAAAAAAA/w8AAAAAAAAAAP7///////8PgP//////////////////AwAAAHAAAAAAAAD//wCA/////////////////x8AAADA////PwAAAPj//////////wD//////////w8AAAAAAAAAAP4fAAAAAAAAAAD8////////HwD/////////////AAAAAAbA////AAAAAAAA/v8BAP////////////////8/AAAAgP///38AAADw//////////////////////8fAAAAAAAAAAD8PwAAAAAAAAAA+P///////z8A/v///////////wEAAAAMgP///wEAAAAAAPz/AwD+////////////////fwAAAAD/////AAAA4P//////////////////////PwAAAAAAAAAA+H8AAAAAAAAAAPD///////////////////////8DAAAA+P////8DAAAAAAD4/wcA/P////////////////8AAAAA/v///wEAAMD//////////////////////38AAAAAAAAAAPD/AAAAAAAAAADg////////////////////////BwAAAPD/////BwAAAAAA8P8PAPj///////////////////////////8DAACA////////////////////////AAAAAAAAAADg/wEAAAAAAAAAwP///////////////////////w8AAADg////////DwAAAOD/HwDw////////////////////////////BwAAAAEAAPD//////////////////wEAAAAAAAAAwP8DAAAAAAAAAID///////////////////////8fAAAAwP///////x8AAADA/z8A4P///////////////////////////w8AAAACAADg//////////////////8DAAAAAAAAAID/BwAAAAAAAAAA////////////////////////PwAAAID///////8/AAAAgP9/AMD///////////////////////////8fAAAABAAAwP//////////////////BwAAAAAAAAAA/w8AAAAAAAAAAP7//////////////////////38AAAAA////////fwAAAAD//wCA////////////////////////////PwAAAAgAAID//////////////////w8AAAAAAAAAAP4fAAAAAAAAAAD8////////////////////////AAAAAP7///////8AAAAA/v8BAP///////////////////////////38AAAAQAAAA//////////////////8fAAAAAAAAAAD8PwAAAAAAAAAA+P///////////////////////wEAAAD8////////AQAAAPz/AwD+////////////////////////////////PwAAAP7/////////////////PwAAAAAAAAAA+H8AAAAAAAAAAPD///////////////////////8DAAAA+P///////wMAAAD4/wcA/P///////////////////////////////38AAAD8/////////////////38AAAAAAAAAAPD/AAAAAAAAAADg////////////////////////BwAAAPD///////8HAAAA8P8PAPj/////////////////////////////////AAAA+P//////////////////AAAAAAAAAADg/wEAAAAAAAAAwP//////////////AQAAAP///w8AAADg////////DwAAAOD/HwDw/////////////////////////////////wEAAPD//////////////////wEAAAAAAAAAwP8DAAAAAAAAAID//////////////wMAAAD+//8fAAAAwP///////x8AAADA/z8A4P////////////////////////////////8DAADg//////////////////8DAAAAAAAAAID/BwAAAAAAAAAA//////////////8HAAAA/P//PwAAAID///////8/AAAAgP9/AMD/////////////////////////////////BwAAwP//////////////////BwAAAAAAAAAA/w8AAAAAAAAAAP7/////////////DwAAAPj//38AAAAA////////fwAAAAD//wCA/////////////////////////////////w8AAID//////////////////w8AAAAAAAAAAP4fAAAAAAAAAAD8/////////////x8AAADw////AAAAAP7///////8AAAAA/v8BAP////////////////////////////////8fAAAA//////////////////8fAAAAAAAAAAD8PwAAAAAAAAAA+P////////////8/AAAA4P///wEAAAD8////////AQAAAPz/AwD+////////////////////////////////PwAAAP7/////////////////PwAAAAAAAAAA+H8AAAAAAAAAAPD/////////////fwAAAMD///8DAAAA+P///////wMAAAD4/wcA/P///////////////////////////////38AAAD8/////////////////38AAAAAAAAAAPD/AAAAAAAAAADg//////////////8AAACA////BwAAAPD///////8HAAAA8P8PAPj/////////////////////////////////AAAA+P//////////////////AAAAAAAAAADg/wEAAAAAAAAAwP//////////////AQAAAP///w8AAADg////////DwAAAOD/HwDw/////////////////////////////////wEAAPD//////////////////wEAAAAAAAAAwP8DAAAAAAAAAID//////////////wMAAAD+//8fAAAAwP///////x8AAADA/z8A4P////////////////////////////////8DAADg//////////////////8DAAAAAAAAAID/BwAAAAAAAAAA//////////////8HAAAA/P//PwAAAID///////8/AAAAgP9/AMD/////////////////////////////////BwAAwP//////////////////BwAAAAAAAAAA/w8AAAAAAAAAAP7/////////////DwAAAPj//38AAAAA////////fwAAAAD//wCA/////////////////////////////////w8AAID//////////////////w8AAAAAAAAAAP4fAAAAAAAAAAD8/////////////x8AAADw////AAAAAP7///////8AAAAA/v8BAP////////////////////////////////8fAAAA//////////////////8fAAAAAAAAAAD8PwAAAAAAAAAA+P////////////8/AAAA4P///wEAAAD8////////AQAAAPz/AwD+////////////////////////AQAAAP//PwAAAP7/////////////////PwAAAAAAAAAA+H8AAAAAAAAAAPD/////////////fwAAAMD///8DAAAA+P///////wMAAAD4/wcA/P////////////////8DAAAA+AMAAAD+/38AAAD8/////////////////38AAAAAAAAAAPD/AAAAAAAAAADg//////////////8AAACA////BwAAAPD///////8HAAAA8P8PAPj//////wMA/v//////BwAAAPAHAAAA/P//AAAA+P//////////////////AAAAAAAAAADg/wEAAAAAAAAAwP//////////////AQAAAP///w8AAADg////////////////HwDw//////8HAPz//////w8AAADgDwAAAPj//wEAAPD//////////////////wEAAAAAAAAAwP8DAAAAAAAAAID//////////////wMAAAD+//8fAAAAwP///////////////z8A4P//////DwD4//////8fAAAAwB8AAADw//8DAADg//////////////////8DAAAAAAAAAID/BwAAAAAAAAAA//////////////8HAAAA/P//PwAAAID///////////////9/AMD//////x8A8P//////PwAAAIA/AAAA4P//BwAAwP//////////////////BwAAAAAAAAAA/w8AAAAAAAAAAP7/////////////DwAAAPj//38AAAAA/////////////////wCA//////8/AOD//////38AAAAAfwAAAMD//w8AAID//////////////////w8AAAAAAAAAAP4fAAAAAAAAAAD8/////////////x8AAADw////AAAAAP7/////////////////////////fwDA////////AAAAAP4AAACA//8fAAAA//////////////////8fAAAAAAAAAAD8PwAAAAAAAAAA+P////////////8/AAAA4P///wEAAAD8//////////////////////////8AgP///////wEAAAD8AQAAAP//PwAAAP7/////////////////PwAAAAAAAAAA+H8AAAAAAAAAAPD/////////////fwAAAMD///8DAAAA+P//////////////////////////AQD///////8DAAAA+AMAAAD+/38AAAD8/////////////////38AAAAAAAAAAPD/AAAAAAAAAADg//////////////8AAACA/////////////////////////////////////wMA/v//////BwAAAPAHAAAA/P//AAAA+P//////////////////AAAAAAAAAADg/wEAAAAAAAAAwP//////////////AQAAAP////////////////////////////////////8HAPz//////w8AAADgDwAAAPj//wEAAPD//////////////////wEAAAAAAAAAwP8DAAAAAAAAAID//////////////wMAAAD+////////////////////////////////////DwD4//////8fAAAAwB8AAADw//8DAADg//////////////////8DAAAAAAAAAID/BwAAAAAAAAAA//////////////8HAAAA/P///////////////////////////////////x8A8P//////PwAAAIA/AAAA4P//BwAAwP//////////////////BwAAAAAAAAAA/w8AAAAAAAAAAP7/////////////DwAAAPj///////////////////////////////////8/AOD//////38AAAAAfwAAAMD//w8AAID//////////////////w8AAAAAAAAAAP4fAAAAAAAAAAD8/////////////x8AAADw////////////////////////////////////fwDA////////AAAAAP4AAACA//8fAAAA//////////////////8fAAAAAAAAAAD8PwAAAAAAAAAA+P////////////8/AAAA4P////////////////////////////////////8AgP///////wEAAAD8AQAAAP//PwAAAP7/////////////////PwAAAAAAAAAA+H8AAAAAAAAAAPD/////////////fwAAAMD/////////////////////////////////////AQD///////8DAAAA+AMAAAD+/38AAAD8/////////////////38AAAAAAAAAAPD/AAAAAAAAAADg//////////////8AAACA/////////////////////////////////////wMA/v//////BwAAAPAHAAAA/P//////////////////////////AAAAAAAAAADg/wEAAAAAAAAAwP//////////////AQAAAP////////////////////////////////////8HAPz//////w8AAADgDwAAAPj//////////////////////////wEAAAAAAAAAwP8DAAAAAAAAAID//////////////wMAAAD+////////////////////////////////////DwD4//////8fAAAAwB8AAADw//////////////////////////8DAAAAAAAAAID/BwAAAAAAAAAA//////////////8HAAAA/P///////////////////////////////////x8A8P//////PwAAAIA/AAAA4P//////////////////////////BwAAAAAAAAAA/w8AAAAAAAAAAP7/////////////DwAAAPj///////////////////////////////////8/AOD//////38AAAAAfwAAAMD//////////////////////////w8AAAAAAAAAAP4fAAAAAAAAAAD8/////////////x8AAADw////////////////////////////////////fwDA////////AAAAAP4AAACA//////////////////////////8fAAAAAAAAAAD8PwAAAAAAAAAA+P///////////////////////////////////wEAAAD///////////////8AgP///////wEAAAD8AQAAAP//////////////////////////PwAAAAAAAAAA+H8AAAAAAAAAAPD///////////////////////////////////8DAAAA/v//////////////AQD///////8DAAAA+AMAAAD+/////////////////////////38AAAAAAAAAAPD/AAAAAAAAAADg/////////////////wEA/P//////////////BwAAAPz//////////////wMA/v//////BwAAAPAHAAAA/P//////////////////////////AAAAAAAAAADg/wEAAAAAAAAAwP////////////////8DAPgPAP7//////////w8AAAD4//////////////8HAPz//////w8AAADg/////////////////////////////////wEAAAAAAAAAwP8DAAAAAAAAAID/////////////////BwDwHwD8//////////8fAAAA8P//////////////DwD4//////8fAAAAwAAAAAD+//////////////////////////8DAAAAAAAAAID/BwAAAAAAAAAA/////////////////w8A4D8A+P//////////PwAAAOD//////////////x8A8P//////PwAAAIAAAAAA+P////////////8BAAAA/P//////BwAAAAAAAAAA/w8AAAAAAAAAAP7///////////////8fAMD//////////////38AAADA//////////////8/AOD//////38AAAAAAQAAAPD/////////////AwAAAAAA/////w8AAAAAAAAAAP4fAAAAAAAAAAD8/////wOAAwAAAPj/PwCA////////////////AAAAgP//////////////fwDA////////AAAAAAIAAADg/////z8A/v///wcAAAAAAP7///8fAAAAAAAAAAD8PwAAAAAAAAAA+P////8HAAcAAADw/38AAP///////////////wEAAAD///////////////8AgP///////wEAAAAEAAAAwP////9/APz///8PAAAAAAD8////PwAAAAAAAAAA+H8AAAAAAAAAAPD/////DwAOAAAA4P//AAD+//////////////8DAAAA/v//////////////AQD///////8DAAAACAAAAID//////wD4////HwAAAAAA+P///38AAAAAAAAAAPD/AAAAAAAAAADg/////x8AHAAAAMD//wEA/P//////////////BwAAAPz//////////////wMA/v///////////x8AAAAA//////8B8P///z8AAAAAAPD/////AAAAAAAAAADg/wEAAAAAAAAAwP////8/ADgAAACA//8DAPj///////////////////////////////////8HAPz///////////8/AAAAAP7/////A+D///9/AAAAAADg/////wEAAAAAAAAAwP8DAAAAAAAAAID/////fwBwAAAAAP//BwDw////////////////////////////////////DwD4////////////fwAAAAD8/////wfA/////wAAAAAAwP////8DAAAAAAAAAID/BwAAAAAAAAAA//////8A4AAAAAD+/w8A4P//BwAAAADA/////////////////////////x8A8P////////////8AAAAA+P////8PgP////8BAAAAAID/////BwAAAAAAAAAA////////////////////AcABAAAA/P8fAMD//w8AAAAAgP////////////////////////8/AOD/////////////AwAAAPj/////HwD/////AwAAAAAA/////////////////////////////////////wOAAwAAAPj/PwCA//8fAAAAAAD/////////////////////////fwDA/////////////////////////z8A/v///wcAAAAAAP7///////////////////////////////////8HAAcAAADw/38AAP//PwAAAAAA/v////////////////////////8AgP////////////////////////9/APz///8PAAAAAAD8/////////////wcA8P//////////////////DwAOAAAA4P//AAD+/38AAAAAAPz//////////////wEAAAAAAP7//////////////////////////////wD4////HwAAAAAA+P////////////8PAOD///8A+P///////////x8AHAAAAMD//wEA/P//AAAAAAD4//////////////8BAAAAAAD8//////////////////////////////8B8P///z8AAAAAAPD/////////////HwDA////AfD///////////8/ADgAAACA//8DAPj//wEAAAAA8P//////////////AwAAAAAA/P//////////////////////////////A+D///9/AAAAAADg/////////////z8AgP///wPg////////////fwBwAAAAAP//BwDw//8DAAAAAOD//////////////wcAAAAAAPj/////////////////AwAAABgA/////wfA/////wAAAAAAwP////////////9/AAD///8HwP////////////8A4AAAAAD+/w8A4P//BwAAAADA//8/AAAAAAAAAAAAAAAAAAD4/////////////////wcAAAAwAP7///8PgP////8BAAAAAID//////////wOA////////D4D/////////////AcABAAAA/P8fAMD//w8AAAAAgP//fwAAAAAAAAAAAAAAAAAA8P////////////////8PAAAAYAD8////HwD/////AwAAAAAA//////////8HAP///////////////////////wOAAwAAAPj/PwCA//8fAAAAAAD///8AAAAAAAAAAAAAAAAAAPD/////////////////HwAAAMAA+P///z8A/v///wcAAAAAAP7/////////DwD+//////////////////////8HAAcAAADw/38AAP//PwAAAAAA/v//AQAAAAAAAAAAAAAAAADg/////////////////z8AAACAAfD///9/APz///8PAAAAAAD8////////////////////////////////////DwAOAAAA4P//AAAOAH4AAAAAAPz//wMAAAAAAAAAAAAAAAAAwP////////////////9/AAAAAP///////wD4////HwAAAAAA+P///////////////////////////////////x8AHAAAAMD//wEAHAD8AAAAAAD4//8HAAAAAAAAAAAAAAAAAAD//////////////////wAAAAD+//8DAPgB8P///z8AAAAAAPD///////////////////////////////////8/ADgAAACA//8DADgA+AEAAAAA8P//DwAAAAAAAAAAAAAAAAAA/P////////////////8AAAAA4P//BwDwA+D///9/AAAAAADg//////////////////9/AAAAAAAAwP//////fwBwAAAAAP//BwBwAPADAAAAAOD//x8AAAAAAAAAAAAAAAAAAPD/////////////////AQAAAMD//w8A4AfA/////wAAAAAAwP//////BwAAAAAAAPz/fwAAAAAAAAD///////8A4AAAAAD+/w8A4ADgBwAAAADA//8/AAAAAAAAAAAAAAAAAADA/////////////////wMAAACA//8fAMAPgP////8BAAAAAID//////wcAAAAAAADw//8AAAAAAAAA/v//////AcABAAAA/P8fAMABwA8AAAAAgP//////////fwAABwAAAAAAgP////////////////8HAAAAAP//PwCAHwD/////AwAAAAAA//////8PAAAAAAAA4P//AQAAAAAAAPz//////wOAAwAAAHgAMACAA4AfAAAAAAD///////////8AAA4AAAAAAAD+////////////////DwAAAAD+/////z8A/v///wcAAAAAAP7/////HwAAAAAAAMD//wMAAAAAAAD4//////8HAAcAAADwAGAAAAcAPwAAAAAA/v//////////AQAcAAAAAAAA+P8PAAAAAAAAAOD//x8AAAAA/P////9/APz///8PAAAAAAD8/////z8AAAAAAACA//8HAAAAAAAA8P//////DwAOAAAA4AHAAAAOAH4AAAAAAPz//////////wMAeAAAAAAAAOD/HwAAAAAAAADA//8/AAAAAPj//////wD4////HwAAAAAA+P////9/AAAAAAAAAP//DwAAAAAAAOD//////x8AHAAAAMADgAEAHAD8AAAAAAD4//////////8HAAAAAAAAAACA/z8AAAAAAAAAgP//fwAAAADwA+D///8B8P///z8AAAAAAPD//////wAAAAAAAAD+/x8AAAAAAADA//////8/ADgAAACABwADADgA+AEAAAAA8P///////wOADwAAAAAAAAAAAP5/AAAAAAAAAAD///8AAAAA4AfA////A+D///9/AAAAAADg//////8BAAAAAAAA/P8/AAAAAAAAgP//////fwBwAAAAAA8ABgBwAPADAAAAAOD///////8HAB8AAAQAAAAAAAD4/wAAAAAAAAAA/v//AQAAAMAPgP///wfA/////wAAAAAAwP//////AwAAAAAAAPj/fwAAAAAAAAD///////8A4AAAAAAeAAwA4ADgBwAAAADA////////DwA+AAAIAAAAAAAA4P//HwAAAPz//////wMAAACAHwD///8PgP////8BAAAAAID//////wcAAAAAAADw//8AAAAAAAAA/v//////AcABAAAAPAAYAMD//w8AAAAAgP///////x8AfAAAMAAAAAAAAID//z8AAAD4//////8HAAAAAD8A/v//HwD//////////wMA//////8PAAAAAAAA4P//AQAAAAAAAPz//////wOAAwAAAHgAMACA//8fAAAAAAD///////8/APgAAGAAAAAAAAAA/v9/AAAA8P//////DwAAAAD+/////z8A/v////////8HAP7/////HwAAAAAAAMD//wMAAAAAAAD4//////8HAP//////AGAAAP//PwAAAAAA/v//////fwDwAQDAAQAAAAAAAPj//wAAAOD//////x8AAAAA/P////9/APz/////////DwD8/////z8AAAAAAACA//8HAAAAAAAA8P//////DwD+/////wHAAAD+/38AAAAAAPz///////8A4AMAgAcAAAAAAADw//8BAADA//////8/AAAAAPj//////wD4////////AAAA4P////9/AAAAAAAAAP//DwAAAAAAAOD//////x8A/P////8DgAEA/P//AAAAAAD4////////AcAHAAAPAAAAAAAAwP//AwAAgP8/wP//fwAAAAAAAAAAAAAAAAAAAAAAAAAAAMD//////wAAAAAAAAD+/x8AAAAAAADA//////8/APj/////BwADAPj//wEAAAAA8P///////wOADwAAHgAAAAAAAAD//wcAAAD/f4D///8AAAAAAAAAAAAAAAAAAAAAAADw//+f//////8BAAAAAAAA/P8/AAAAAAAAgP//////fwDw////////BwDw//8DAAAAAOD///////8HAB8AAHwAAAAAAAAA/P8PAAAA/v8A////AQAAAAAAAAAAAAAAAAAAAAAA4P//P///////AwAAAAAAAPj/fwAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAADA////////DwA+AAD4AQAAAAAAAPD/HwAAAPz/Af7//wMAAAAAAAAAAAAAAAAAAAAAAMD//3/+/////wcAAAAAAADw//8AAAAAAAAA/v//////AQAAAAAAAAAAAAAAAAAAAAAAgP///////x8AfAAA8AcAAAAAAADA/z8AAAD4/wP8//8HAAAAAAAAAAAAAAAAAAAAAACA/////P////8PAAAAAAAA4P//AQAAAAAAAPz//////wMAAAAAAAAAAAAAAAAAAAAAAAD///////8/APgAAOAfAAAAAAAAAP9/AAAA8P8H+P//DwAAAAAAAAAAAAAAAAAAAAAAAP////n/////HwAAAAAAAMD//wMAAAAAAAD4//////8HAAAAAAAAAAAAAAAAAAAAAADA////////////AQDAfwAAAAAAAAD8/wAAAOD/D/D//x8AAAAAAAAAAAAAAAAAAAAAAAD+///z/////z8AAAAAAACA//8HAAAAAAAA8P//////DwAAAAAAAAAAAAAAAAAAAAAAgP///////////wMAgP8AAAAAAAAA8P8BAADA/x/g//8/AAAAAAAAAAAAAAAAAAAAAAAA/P////////9/AAAAAAAAAP//DwAAAAAAAOD//////z8AAAAAAAAAAAAAAAAAAAAAAAD///////////8HAAD/AwAAAAAAAMD/AwAAgP8/wP//fwAAAAAAAAAAAAAAAAAAAAAAAPj//////////wAAAAAAAAD+/x8AAAAAAADA//////9/AAAAAPwfAAAAwP///wEAAAAA/v//////////DwAA/g8AAAAAAACA/wcAAAAfAID///8AAAAA4P///w/gA+D////////z//////////8BAAAAAAAA/P8/AAAAAAAAgP///////wAAAAD4P////5///////////////////////x8AAPw/AAAAAAAAAP4PAAAAPgAA////AQAAAMD///8fwAfA////////5///////////AwAAAAAAAPj/fwAAAAAAAAD///////8BAAAA8H/+//8///////////////////////8/AAD4/wAAAAAAAAD4HwAAAHwAAP7//wMAAACA////P4APgP///////8///////////wcAAAAAAADw//8AAAAAAAAA/v//////AwAAAOD//P//f/7/////////////////////fwAA8P8DAAAAAAAA4D8AAAD4AAD8//8HAAAAAP///38AHwD///////+f//////////8PAAAAAAAA4P//AQAAAAAAAPz//////wcAAADA//n////8//////////////////////8AAOD/DwAAAAAAAIB/AAAA8AEA+P//DwAAAAD+////AD4A/v//////P///////////HwAAAAAAAMD//wMAAAAAAAD4//////8PAAAAgP/z////+f//////////////////////AQDA/z8AAAAAAAAA/gAAAOADAPD//x8AAAAA/P///wF8APz//////3/+///z/////z8AAAAAAACA//8HAAAAAAAA8P//////HwAAAAD/5/////P//////////////////////wMAgP//AAAAAAAAAPwBAADABwDg//8/AAAAAPj///8D+AD4/////////P//5/////9/AAAAAAAAAP//DwAAAAAAAOD//////z8AAAAA/s/////n//////////////////////8HAAD//wMAAAAAAADwAwAAgA8AwP//fwAAAADw////B/AB8P////////n//8///////wAAAAAAAAD+/x8AAAAAAADA//////9/AAAAAPyf////z///////////////////////DwAA/v8HAAAAAAAAwAcAAAAfAID///8AAAAA4P///w/gA+D////////z//+f//////8BAAAAAAAA/P8/AAAAAAAAgAD4/////wAAAAD4/////5///////////////////////x8AAPz/HwAAAAAAAIAPAAAAPgAA////AQAAAMD//z8AgAfA////////5w+AP///////AwAAAAAAAPj/fwAAAAAAAAAB8P////8BAAAA8P////8///////////////////////8/AAD4/38AAAAAAAAAHgAAAHwAAP7//wMAAACA//9/AAAPgAEA/P///88fAH/+/////wcAAAAAAADw//8AAAAAAAAAAuD/////AwAAAOD/////f/7/////////////////////fwAA8P//AQAAAAAAADwAAAD4AAD8/////////////wAA/v8DAPj///+fPwD+/P////8PAAAAAAAA4P//AQAAAAAAAATA/////wcAAADA///////8//////////////////////8AAOD//wcAAAAAAABwAAAA8AEA+P////////////8BAPz/BwDw////P38A/Pn/////HwAAAAAAAMD//wMAAAAAAAAIgP////8PAAAAgP//////+f//////////////PwAAAID/AQDA//8fAAAAAAAA4AAAAOADAPD/////////////AwD4/w8A4P///3/+APjz/////z8AAAAAAACA//8HAAAAAAAA8P//////HwAAAAD///////P//////////////38AAAAA/wMAgP//fwAAAAAAAMABAADABwDg//////////////////8fAMD//////P//5/////9/AAAAAAAAAP//HwAAAAAAAPD//////z8AAAAA/v/////n/////////////////P//f/4HAAD///8BAAAAAAAAAwAAgA8AwP////////8AAACA//////////////n//8///////wEAAAAAAAD///////////////////9/AAAAAPyf////z/////////////////n////8DwAA/v//BwAAAAAAAAYAAAAfAID/////////AQAAAP/////////////z//+f/////////////////////////////////////wAAAAD4P////5/////////////////z////+R8AAPz//x8AAAAAAAAMAAAAPgAA/////////wMAAAD+////////////5///P/////////////////////////////////////8BAAAA8H/+//8/////////////////5/////M/AAD4//9/AAAAAAAAGAAAAHwAAP7///////8HAAAA/P///////////////3/+////////////////////////////////////AwAAAOD//P//f/7//////////////8/////nfwAA8P///wAAAAAAADAAAAD4AAD8////////DwAAAPj//////////////////P//////APj//////////////////////////wcAAADA//kPgP/8//////////////+f////z/8AAOD///8DAAAAAADg/////wEA+P///////x8AAADw//////////////////n//////wHw//////////////////////////8PAAAAgP/zHwD/+f//////////////P////5//AQDA////DwAAAAAAwP////8DAPD///////8/AAAA4P/////////////////z//////8D4P////////8BwP//////////////HwAAAAD/5z8A/vP//////////////3/+//8//wMAgP///z8AAAAAAID/////BwDg////////fwAAAMD/////////////////5///////B8D/////////A4D//////////////z8AAAAA/s9/APzn/////////////////P////8HAAD/////AAAAAAAA/////w8AwP////////8AAACA/////////////////8///////w+A/////////wcA//////////////9/AAAAAPyf/wD4z/////////////////n/////DwAA/v///wMAAAAAAP////8fAID/////////AQAAAP////////////////+f//////////////////8PAP7//////////////wAAAAD4P////5/////////////////z/////x8AAPz///8PAAAAAAD8////PwAA/////////wMAAAD+////////////5///P///////////////////HwD8//////////////8BAAAA8H/+//8/////////////////5/////8/AAD4////HwAAAAAA+P///38AAP7///////8HAAAA/P///////////8///3/+/////////////////z8A+ADgAPj/////////AwAAAOD//P//f/7//////////////8//////fwAA8P///x8AAAAAAPj/////APj/////////DwAAAPj///////////+f/////P////////////////9/APABwAHw/////////wcAAADA//n////8//////////////+f//////8AAOD///8/AAAAAADw/////wHw/////////x8AAADw////////////P/////n//////////////////wDgA4AD4P////////8PAAAAgP/z////////////////////P///////AQDA/wOAfwAAAAAA4P////////////////8/AAAA4P///////////3/+///z//////////////////8BwP//B8D/////////HwAAAAD/5////////////////////3/+//8/A/z///8HAH8AAAAAAOD/////////////////fwAAAMD//////////////P//5///////////////////A4D//w+A/////////z8AAAAA/s///////////////////////P//fwb4////DwD+AAAAAADA//////////////////8AAACA/////////////wEAAMD//////////////////wcA//////////////9/AAAAAPyf//////////////////////n///8M8P///////wEAAAAAgP//////////////////AQAAAP////////////8DAACA//////////////////8PAP7//////////////wAAAAD4P//////////////////////z////GeD///////8BAAAAAID//////////////////wMAAAD+////////////////////////////////////HwD8////DwDg//////8BAAAA8H/+////////////////////5z8A/jPA////////AwAAAAAA//////////////////8HAAAA/P///////////////////////////////////////////x8AwP//////AwAAAOD//P///////////////////89/APxngP///////wcAAAAAAP7/////////////////DwAAAPj///////////////////////////////////////////8/AID//////wcAAADA//n////8//////////////+f/wD4zwAfAMD///8HAAAAAAD+/////////////////x8AAADw////////////////////////////////////////////fwAA//////8PAAAAgP/z////+f//////////////P/8B8J8BPgCA////DwAAAAAA/P////////////////8/AAAA4P////////////////////////////////////////////8AAP7/////HwAAAAD/5/////P//////////////3/+A+A/A3wAAP///x8AAAAAAPj/////////////////fwAAAMD//////////////////////x8AAAAAAADA/////////////////////z8AAAAA/s/////n/////////////////P//fwb4AAD+//8fAAAAAADw//////////////////8AAACA//////////////////////8/AAAAAAAAgP////////////////////9/AAAAAPyf////z/////////////////n///8M8AEA/P//PwAAAAAA8P//////////////////AQAAAP//////////////////////fwAAAAAAAAD//////////////////////wAAAAD4P////5/////////////////z////GeD//////38AAAAAAOD//////////////////wMAAAD+//////////////////////8AAAAAAAAA/v////////////////////8BAAAA8H/+//8/////////////////5////zPA//////9/AAAAAADA//////////////////8HAAAA/P//////////////////////AQAAAAAAAPz//////wEAAAAAAPD/////AwAAAOD//P//f/7///////////////////9ngP///////wAAAAAAwP//////////////////DwAAAPj//////////////////////wMAAAAAAAD4//////8DAAAAAADg/////wcAAADA/wEAAAD8////////////////////zwD///////8BAAAAAID//////////////////x8AAADw//////////////////////8HAAAAAAAA8P//////BwAAAAAAwP////8PAAAAgP8DAAAA+P///////////////////58B/v//////AQAAAAAA//////////////////8/AAAA4P//////////////////////DwAAAAAAAOD//////w8AAAAAAID/////HwAAAAD///////////////////////////8/A/z//////wMAAAAAAP//////////////////fwAAAMD//////////////////////x8AAAAAAADA//////8fAAAAAAAA/////z8AAAAA/v//////////////////////////fwb4//////8HAAAAAAD+//////////////////8AAACA//////////////////////8/AAAAAAAAgP//////PwAAAAAAAP7///9/AAAAAPz//////wH///////////////////8M8P//////BwAAAAAA/P//////////////////AQAAAP//////////////////////fwAAAAAAAAD//////38AAAAAAAD8//////////////////8D/v//////////////////GeD//////w8AAAAAAPz//////////////////wMAAAD+//////////////////////8AAAAAAAAA/v//////AAAAAAAA+P//////////////////B/z/////////////5////zPA//////////////////////////////////8HAAAA/P//////////////////////AQAAAAAAAPz//////wEAAAAAAPD//////////////////w/4/////////////8////9ngP//////////////////////////////////DwAAAPj//////////////////////wMAAAAAAAD4//////8DAAAAAADg//////////////////8f8P////////////+f////zwD//////////////////////////////////x8AAAAA//////////////////////8HAAAAAAAA8P//////BwAAAAAAwP//////////////////P+D/////////////P////58B/v////////////////////////////////8/AAAAAP7/////////////////////DwAAAAAAAOD//////w8AAAAAAID//////////////////3/A/////////////3/+//8/A/z/////////////////////////////////fwAAAAD8/////////////////////x8AAAAAAADA//////8fAAAAAAAA////////////////////gP//AQAAwP///////P//f/7///////////////////////////////////8AAAAA+P////////////////////8/AAAAAAAAgP//////PwAAAAAAAP7//////////////////wH//wMAAID///////n////8////////////////////////////////////AQAAAPD/////////////////////fwAAAAAAAAD//////38AAAAAAAD8//////////////////8D/v/n//8////////z////+f///////////////////////////////////wMAAADg//////////////////////8AAAAAAAAA/v//////AAAAAAAA+P//////////////////B/z/z///f/7/////BwAAAPD/////////////////////////fwAAAAD///8HAAAAwP//////////////////////AQAAAAAAAPz//////wEAAAAAAPD//////////////////w/4/5/////8/////w8AAADg//////////////////////////8AAAAA/v//DwAAAID///////8fAAAAwP///////wMAAAAAAAD4//////8DAAAAAADg//////////////////8f8P8/////+f//////////////////////////////////////8f//f/z//x8AAAAA//8PAAAAPgAAAID///////8HAAAAAAAA8P//////BwAAAAAAwP//////////////////P+D/f/7///P//////////////////////////////////////+P////4//8/AAAAAP7/HwAAAHwAAAAA////////DwAAAAAAAOD//////w8AAAAAAID//////////////////3/A///8///n///////////////////////////////////////H////8f//fwAAAAD8/z/////5AAAAAP7//////x8AAAAAAADA//////8fAAAAAAAA////////////////////gP//+f//z///////////////////////////////////////j////+P///8AAAAA+P9//v//8wEAAAD8//////8/AAAAAAAAgP//////PwAAAAAAAP7/////////////PwAAAAD///P//5///////////////////////////////////////x/////H////AQAAAPD///z//+cDAAAA+P//////fwAAAAAAAAD//////38AAAAAAAD8/////////////38AAAAA/v////8///////////////////////////////////////8//v//j////wMAAADg///5///PBwAAAPD///////8AAAAAAAAA/v//////AAAAAAAA+P//////////////AAAAAPz/////f/7/////////////////////////////////////f/z//x////8HAAAAwP//8///nw8AAADg////////AQAAAAAAAPz///8A4AEAAAAAAPD//////////////wEAAAD4///////8///////////////////////////////////////9//8//v//DwAAAID//+f//z8fAAAAwP///////wMAAAAAAAD4////AcADAAAAAADg//////////////8DAAAA8P//////+f//////////////////////////////////////////f/z//x8AAAAA///P//9/PgAAAID///////8HAAAAAAAA8P///wOABwAAAAAAwP//////////////BwAAAOD///////P////////////////////////////////////////////4//8/AAAAAP7/n////3wAAAAA////////DwAAAAAAAOD//////w8AAAAAAID//////////////w8AAADA///////n////////////////////////////////////////////8f//fwAAAAD8/z//////AAAAAP7//////x8AAAAAAADA//////8fAAAAAAAA//////////////8fAAAAgP//////z////////////////////////////////////////////+P///8AAAAA+P9//v///wEAAAD8//////8/AAAAAAAAgP//////PwAAAAAAAP7/////////////PwAAAAD///P//5/////////////////////////////////////////////H////AQAAAPD///z///8DAAAA+P//////fwAAAAAAAAD//////38AAAAAAAD8/////////////38AAAAA/v/n//8/////////////////////////////////////////////j////wMAAADg///5////BwAAAPD///////8AAAAAAAAA/v//fwDwAAAAAAAA+P//////////////AAAAAPz/z///f/7//////////////////////////////////////////x////8HAAAAwP//8////w8AAADg////////AQAAAAAAAPz///8A4AEAAAAAAPD//////////////wEAAAD4/5/////8///////////////////////////////////////9//8//v//DwAAAID//+f///8fAAAAwP///////wMAAAAAAAD4////AcADAAAAAADg//////////////8DAAAA8P8/fwD8+f//////////////////////////////////////8f//f/z//x8AAAAA///P////PwAAAID///////8HAAAAAAAA8P///wOABwAAAAAAwP//////////////BwAAAOD/f/4A+PP//////////////////////////////////////+P////4//8/AAAAAP7/n////3wAAAAA////////DwAAAAAAAOD///8HAA8AAAAAAID//////////////w8AAADA///8AfDn///////////////////////////////////////H////8f//fwAAAAD8/z/////5AAAAAP7//////x8AAAAAAADA////DwAeAAAAAAAA//////////////8fAAAAgP//+QPgz///////////////////////////////////////j38A/OP///8AAAAA+P9//v//8wEAAAD8//////8/AAAAAAAAgP///x8APAAAAAAAAP7/////////////PwAAAAD///MHwJ///////////////////////////////////////x//APjH////AQAAAPD///z//+cDAAAA+P//////fwAAAAAAAAD///8/AHgAAAAAAAD8/////////////38AAAAA/v/n//8///////////////////////////////////////8//gHwj////wMAAADg///5A+DPBwAAAPD///////8AAAAAAAAA/v//fwDwAAAAAAAA+P//////////////AAAAAPz/z///f/7/////////////////////////////////////f/wD4B////8HAAAAwP//8wfAnw8AAADg////////AQAAAAAAAPz///8A4AEAAAAAAPD//////////////wEAAAD4/5/////8///////////////////////////////////////4B8A//v//DwAAAID//+cPgD8fAAAAwP///////wMAAAAAAAD4////AcADAAAAAADg//////////////8DAAAA8P8/////+f//////////////////////////////////////8f//f/z//x8AAAAA///PHwB/PgAAAID///////8HAAAAAAAA8P///wOABwAAAAAAwP//////////////BwAAAOD/f/7//////////////////////////////////////////+P////4//8/AAAAAP7/nz8A/nwAAAAA////////DwAAAAAAAOD///8HAA8AAAAAAID///////8PgP///w8AAADA///8///////////////////////////////////////////H////8f///////x/8/z/////5AAAAAP7//////x8AAAAAAADA//////8fAAAAAAAA////////HwD///8fAAAAgP//+f//////////////////////////////////////////j/////f///////8/+P9//v//8wEAAAD8//////8/AAAAAAAAgP//////PwAAAAAAAP7//////z8A/v//PwAAAAD///P//////////////////////////////////////////x////////////////////z//+cDAAAA+P//////fwAAAAAAAAD//////38AAAAAAAD8//////9/APz//38AAAAA/v/n//////////////////////8HAAAAAADw/38AAADA//8//v/////////////////5///PBwAAAPD/////////////////////////AAAAAAAA+P///////wD4////AAAA+P//z///////////////////////BwAAAAAA8P//AAAAgP//f/z/////////////////////nw8AAADg/////////////////////////wEAAAAAAPD//////////////wEAAPD//5///////////////////////w8AAAAAAOD//wEAAAD////4/////////////////////z8fAAAAwP////////////////////8fAPwDAAAAAADg/wDg//////////8DAADg//8/////+f////////////////8PAAAAAADg//8DAAAA/v//8f////////////////////9//v//////////////////////////PwD4BwAAAAAAwP8BwP8B8P//////////////f/7///P/////////////////HwAAAAAAwP//BwAAAPz//+P///////////////////////wAAAAAAAD4/////////////////38A8A8AAAAAAID/A4D/A+D////////////////8///n/////////////////x8AAAAAAMD//w8AAAD4///H///////////////////////5AQAAAAAA8P////////////////////8fAAAAAAAA/wcA/wfA////////////////+f//z////////////x8AAPA/AAAAAACA//8fAAAA8P//j/////f/////////////////8wMAAAAAAOD/////////////////////PwAAAAAAAP4PAP4PgP////////////////P//5////////////8/AADgPwAAAAAAgP//PwAAAOD//x/////H/////////////////+cHAAAAAADA/////////////////////38AAAAAAAD8HwD8HwADAAD+///////////n//8/////////////fwAAwH8AAAAAAAD//38AAADA//8//v//j//////////////5///PDwAAAAAAgP//////////////////////AAAAAAAA+D8A+D8ABgAA/P//////////z///f/7///////////8AAIB/AAAAAAAA////AAAAgP//f/z//x//////////////8///nx8AAAAAAAD//////////////////////wEAAAAAAPB/APB/AAwAAPj//////////5/////8////////////AQAA/wAAAAAAAP7//wEAAAD////4//8//v///////////+f//z8/AAAAAAAA/v////////////////////8DAAAAAADg/wDg/wAYAADw//////////8/AAAA+P///////////wMAAP4AAAAAAAD+//8DAAAA/v//8f//f/z////////////P//9/fgAAAAAAAPz/////////////////////BwAAAAAAwP8BwP8BMAAA4P//////////fwAAAPD///////////8HAAD8AQAAAAAA/P//BwAAAPz//+P////4////////////n/////wAAAAAAAD4////AwAAAAAAAOD//38A8P//////////A4D/A2AAAEAAAAAA////////////////////////DwAA+AEAAAAAAPz//w8AAAD4///H////8f///////////z/////5AQAAAAAA8P///wcAAAAAAADA////AOD//////////wcA/wfAAACAAAAAAP7//////////////////////x8AAPADAAAAAAD4//8fAAAA8P//DwAAAOD///////////9//v//8wMAAAAAAOD/AcAPAAAAAAAAgP///wHA//////////8PAP4PgAEAAAEAAAD8//////////////////////8/AADgAwAAAAAA8P//PwAAAOD//x8AAADA//////////////z//+cHAAAAAADA/wOAHwAAAAAAAAD/////////////////////HwADAAACAAAA+P////////9/AADA//8PAAAAYAAAwAcAAAAAAPD//38AAADA//////////////////////8BAADADwAAAAAAgP8HAD8AAAAAAAAA/v///////////////////z8ABgAABAAAAPD//////////wAAgP//HwAAAMAAAIAHAAAAAADg////AAAAgP//////////////////////AwAAgB8AAAAAAAD///9/AAAAAAAAAPz///////////////////9/AAwAAAgAAADg//////////8BAAD//z8AAACAAQAADwAAAAAA4P///wEAAAD///////////////////////////8/AAAAAAAA/v///wAAAAAAAAD4/////////////////////wAYAAAQAAAAwP//////////AwAA/v9/AAAAAAMAAA4AAAAAAMD///8DAAAA/v//////////////////////////fwAAAAAAAPz///8BAAAAAAAA8P////////////////////8BMAAAIAAAAID//////////wcAAPz//wAAAAAGAAAcAAAAAADA////BwAAAPz///////////////////////////8AAAAAAAD4////AwAAAAAAAOD/////////////////////A2AAAEAAAAAA//////////8PAAD4//8BAAAADAAAOAAAAAAAgP///w8AAAD4////////////////////////////AQAAAAAA8P///wcAAAAAAADA/////////////////////wfAAACAAAAAAP7/////////HwAA8P//AwAAABgAAHAAAAAAAID///8fAAAA8P///////////////////////////wMAAAAAAOD///8PAAAAAAAAgP//////////DwD+AAD+//8PgAEAAAEAAAD8/////////z8AAOD//wcAAAAwAABgAAAAAAAA////PwAAAOD///////////////////////////8HAAAAAADA////HwAAAAAAAAD//////////x8A/AEA/P//HwADAAACAAAA+P////////9/AADA//8PAAAAYAAAwAAAAAAAAP///38AAADA////////////////////////////DwAAAAAAgP///z8AAAAAAAAA/v////////8/APgDAPj//z8ABgAABAAAAPD//////////wAAgP//HwAAAMAAAIABAAAAAAD+////AAAAgAAAAAD+/////////////////////x8AAAAAAAD///9/AAAAAAAAAPz/////////////BwDw//9/AAwAAAgAAADg//////////8BAAD//z8AAACAAQAAAQAAAAAA/v///wEAAAABAAAA/P////////////////////8/AAAAAAAA/v///wAAAAAAAAD4/////////////w8A4P///wAYAAAQAAAAwP//////////AwAA/v9/AAAAAAMAAAIAAAAAAPz///8DAAAAAgAAAPj/////////////////////fwAAAAAAAPwfAPwBAAAAAAAA8P////////////////////8BMAAAIAAAAID//////////wcAAPz//wAAAAAGAAAEAAAAAAD8DwD+BwAAAAQAAADw//////////////////////8AAAAAAAD4PwD4AwAAAAAAAOD/////AcAHAP//////////A2AAAEAAAAAA//////////8PAAD4//8BAAAADAAACAAAAAAA+B8A/A8AAAAIAAAA4P//////////////////////AQAAAAAA8H8A8AcAAAAAAADA/////wOADwD+/////////wfAAACAAAAAAP7/////////HwAA8P//AwAAABgAABAAAAAAAPg/APgfAAAAEAAAAMD//////////////////////wMAAAAAAOD///8PAAAAAAAAgP////8HAB8A/P////////8PgAEAAAEAAAD8/////////z8AAOD//wcAAAAwAAAgAAAAAADwfwDwPwAAACAAAACA//////////////////////8HAAAAAADA////HwAAAAAAAAD///////8/APj//x8A////HwADAAACAAAA+P////////9/AADA//8PAAAAYAAAQAAAAAAA8P8A4H8AAABAAAAAAP////////////////8AAP7/DwAAAAAAgP///z8AAAAAAAAA/v//////fwDw//8/AP7//z8ABgAABAAAAPD//////////wAAgP//HwAAAMAAAIAAAAAAAOD/AcD/AAAAgAAAAAD+////////////////AQD8/x8AAAAAAAD///9/AAAAAAAAAPz///////8A4P//fwD8//9/AAwAAAgAAADg//////////8BAAD//z8AAACAAQAAAQAAAADA/wOA/wEAAAABAAAA/P///////////////wMA+P8/AAAAAAAA/v///wAAAAAAAAD4////////AcD///8A+P////8fAAAQAAAAwP//////////AwAA/v9/AAAAAAMAAAIAAAAAgP8HAP8DAAAAAgAAAPj///////////////8HAPD/fwAAAAAAAPz///8BAAAAAAAA8P//PwD4/wOA////AfD/////PwAAIAAAAID//////////wcAAPz//wAAAAAGAAAEAAAAAAD/DwD+BwAAAAQAAADw////////////////DwDg//8AAAAAAAD4////AwAAAAAAAOD//38A8P8HAP///////////38AAEAAAAAA//////////8PAAD4//8BAAAADAAAGAAAAAAA/h8A/A8AAAAIAAAA4P//////////////////////AQAAAAAA8P///wcAAAAAAADA////AOD/DwD+////////////AACAAAAAAP7/////////HwAA8P//AwAAABgAADAAAAAAAPw/APgfAAAAEAAAAMD//////////////////////wMAAAAAAOD///8PAAAAAAAAgP///////x8A/P///////////wEAAAEAAAD8/////////////////wcAAAAwAABgAAAAAADwfwDwPwAAACAAAACA//////////////////////8HAAAAAADA////HwAAAAAAAAD///////8/APj/AcD///////8DAAACAAAA+P////////////////8PAAAAYAAAwAAAAAAA4P8A4H8AAABAAAAAAP//////////////////////DwAAAAAAgP///z8AAAAAAAAA/v//////fwDw/wOA////////BwAABAAAAPD/////////////////HwAAAMAAAIABAAAAAMD/////AAAAgAAAAAD+/////////////////////x8AAAAAAAD///9/AAAAAAAAAPz///////////8HAP///////w8AAAgAAADg/////////////////z8AAACAAQAAAwAAAACA/////wEAAAABAAAA/P////////////////////8/AAAAAAAA/v///wAAAAAAAAD4////////AAD+////////BwAQAAAQAAAAwP////////////////9/AAAAAAMAAAYAAAAAAP////8DAAAAAgAAAPj//////////38A8P//////fwAAAAAAAPz///8BAAAAAAAA8P///////wEA/P///////w8AIAAAIAAAAID//////////////////wAAAAAGAAAMAAAAAAD+////BwAAAAQAAADw////////////AOD///////8AAAAAAAD4////AwAAAAAAAOD///////8DAPj///////8fAEAAAEAAAAAA//////////////////8BAAAADAAAOAAAAAAA/P///w8AAAAIAAAA4P///////////wHA/////////////////////wcAAAAAAADA////////BwDw////////PwCAAACA////////////////////////AwAAABgAAHAAAAAAAPD///8fAAAAEAAAAMD/////////B8D///////////////////////8PAAAAAAAAgP///////w8A4P///////38AAAEAAP///////////////////////wcAAAAwAADgAAAAAADg/////////z8AAACA/////////w+A//////////////////////////////////////////////////////////8DAAD+AOD///////////////////8PAAAAYAAAwAEAAAAAwP////////9/AAAAAP////////8fAP///////////////////////////////////////////////////////////////wHA//////////////////////////8AAIADAAAAAID//////////wAAAAD+////////PwD+//////////////////////////////////////////////////////////////8DgP//////////////////////////AQAABwAAAAAA//////////8BAAAA/P///////38A/P///////////////////////////////////////////////////////////////////////////////////////////wMAAA4AAAAAAP7/////////AwAAAPj/////////////////////////////////////////////////////////////////////////////BwD///////////////////////8HAAA8AAAAAAD8/////////wcAAADw/////////////////////////////////////////////////////////////////////////////w8A/v//////////////////////////fwAAAAAA+P////////8PAAAA4P////////////////////////////////////////////////////////////////////////////8fAPz///////////////////////////8AAAAAAOD/////////HwAAAMD/////////////////////////////////////////////////////////////////////////////////////////////////////////////AQAAAADA/////////z8AAACA/////////////////////////////////////////////////////////////////////////////////////////////////////////////wMAAAAAgP////////9/AAAAAP////////////////////////////////////////////////////////////////////////////////////////////////////////////8HAAAAAAD//////////wAAAAD+////////////////////////////////////////////////////////////////////////////////////////////////////////////DwAAAAD8/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////x8AAADw//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////9/AADg/////////////////////////////////////////////////////////////////////wE=')
@@ -1099,7 +1198,7 @@ function turnStance(dt){
  feetYaw=yaw-remaining
  legFrame.rotation.y=-remaining
 }
-let fp=false,ads=false,zoom=0,heavy=true,kick=2,firedBig=true,spread=.006,phase10=0
+let fp=false,ads=false,zoom=0,heavy=model51!=="scout",kick=2,firedBig=true,spread=.006,phase10=0
 function armor(i,cos,h){
  const rating=[80,35,42,37,42,37][i]
  const result=cos<.35?'跳彈':(h?95:44)*cos>=rating?'穿透':'未穿透'
@@ -1110,27 +1209,103 @@ const bodyParts=['胸甲','頭部','左腿','左臂','右腿','右臂']
 for(let u of [player,rival])u.group.traverse(q=>{
  if(!q.isMesh)return
  let side=q.position.x>0?4:2
- q.userData.zone=u.legs.includes(q.parent)?(q.parent.position.x>0?4:2):Math.abs(q.position.x)>1.45?side+1:q.position.y>=7.8?1:0
+ q.userData.zone=q.parent===u.gun?5:u.legs.includes(q.parent)?(q.parent.position.x>0?4:2):Math.abs(q.position.x)>1.45?side+1:q.position.y>=7.8?1:0
  q.material=q.material.clone()
 })
 function flashAt(p,size,color){
  let m=new T.Mesh(new T.IcosahedronGeometry(size,0),new T.MeshBasicMaterial({color,transparent:true}))
  scene.add(m);m.position.copy(p);bursts.push({m,t:0})
 }
-const range42=320
+// The howitzer and the player's mortar share a parabolic path.
+function arcPoint51(from,to,k,rise){
+ const p=from.clone().lerp(to,k)
+ p.y+=4*rise*k*(1-k)
+ return p
+}
+function target51(){
+ const d=30+(frame51.range-30)*clamp((pitch+.8)/1.4,0,1)
+ return new Vec(player.x-Math.sin(yaw)*d,0,player.z-Math.cos(yaw)*d)
+}
+const arcRise51=(a,b)=>Math.max(14,dist(a,b)*.21)
+function trace51(a,b,team=player){
+ const points=[a],rise=arcRise51(a,b)
+ for(let i=1;i<=24;i++){
+  const p=arcPoint51(a,b,i/24,rise),o=points.at(-1),dir=p.clone().sub(o),len=dir.length()
+  const r=cast(o,dir.normalize(),len,false,team,true)
+  points.push(r.p)
+  if(r.max<len-.001)break
+ }
+ return points
+}
+let preview51
+function sight51(){
+ const active=indirect51()&&ads&&view===2&&!end&&!replay19
+ if(preview51)preview51.visible=active
+ if(!active)return
+ const target=target51(),from=muzzle46(),pts=trace51(from,target),impact=pts.at(-1)
+ if(!preview51){
+  preview51=new T.Group();scene.add(preview51)
+  const ring=new T.Mesh(new T.RingGeometry(frame51.blast-.45,frame51.blast,64),new T.MeshBasicMaterial({side:T.DoubleSide,depthTest:false,transparent:true}))
+  ring.rotation.x=-Math.PI/2;ring.renderOrder=7
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(25*3),3))
+  const line=new T.Line(geometry,new T.LineBasicMaterial({depthTest:false,transparent:true,color:0xffd77a}))
+  line.frustumCulled=false
+  line.renderOrder=6
+  preview51.add(ring,line)
+ }
+ const [ring,line]=preview51.children
+ ring.material.color.setHex(dist(target,impact)>1?0xff7956:0x77fcd4)
+ ring.position.copy(impact);ring.position.y+=.8
+ const vertices=line.geometry.attributes.position
+ pts.forEach((p,i)=>vertices.setXYZ(i,p.x,p.y,p.z))
+ vertices.needsUpdate=true;line.geometry.setDrawRange(0,pts.length)
+ aim.copy(target)
+ cam.position.copy(target).add(new Vec(0,115,18).applyAxisAngle(upAxis,yaw))
+ cam.lookAt(target);cam.updateMatrixWorld()
+ player.group.visible=true
+ $('rangeRead46').textContent='2×   /   '+Math.round(dist(player,target))+' m'
+}
+function shell51(s,dt){
+ s.elapsed=Math.min(s.life,s.elapsed+dt)
+ const p=arcPoint51(s.from,s.to,s.elapsed/s.life,s.rise)
+ const dir=p.clone().sub(s.o),len=dir.length()
+ const r=cast(s.o,dir.normalize(),len,false,s.u)
+ s.line.geometry.setFromPoints([s.o.clone(),r.p]);s.line.visible=true;s.o.copy(r.p)
+ if(s.elapsed<s.life&&r.max>=len-.001)return
+ explosion19(scene,r.p,4,0)
+ let hits=0
+ for(const b of units){
+  if(b.hp<=0||b.t===s.u.t||lab&&(drill?!b.role:b!==rival))continue
+  const d=fieldAim(b).distanceTo(r.p)
+  if(b!==r.target&&(d>frame51.blast+b.r||!clear(r.p,b,2)||Math.abs(fieldAim(b).y-r.p.y)>frame51.blast))continue
+  const damage=Math.min(b.hp,b===r.target?frame51.direct:frame51.splash)
+  b.hp-=damage;hits++;pop14(fieldAim(b),damage)
+ }
+ result=hits?'榴彈命中 '+hits+' 個目標':'榴彈落地';until=time+1.5
+ fx.push({l:s.line,age:.1});s.left=0
+}
+
 function launch(u,o,axis,h){if(!u.parts[h?5:3])return;
  let line=path([[0,0],[0,0]],h?0xffad47:0xfff7be,0)
  line.frustumCulled=false;line.visible=false
- shells.push({u,o,axis,h,line,left:range42})
+ const range=u===player?reach51(h):320
+ const shell={u,o,axis,h,line,left:range,range}
+ if(u===player&&h&&model51==='mortar'){
+  const to=target51()
+  Object.assign(shell,{from:o.clone(),to,life:1+dist(o,to)/150,elapsed:0,rise:arcRise51(o,to)})
+ }
+ shells.push(shell)
  flashAt(o.clone().addScaledVector(axis,Math.min(4,cast(o,axis,4,false,u).max)),h?.95:.5,0xffde84)
  u.cd=3;u.exposed=time+3
- if(u===player){expose35=time+.65;if(h)heavyAt17=time+3;else lightAt17=time+(--ammo17?gap17:reload17);sync17();sound14(h?'heavy':'light');result='飛行中';until=time+2;kick=0;firedBig=h;spread+=h?.025:.007}
+ if(u===player){expose35=time+.65;if(h)heavyAt17=time+(frame51.reload||3);else lightAt17=time+(--ammo17?gap17:reload17);sync17();sound14(h?'heavy':'light');result='飛行中';until=time+2;kick=0;firedBig=h;spread+=h?.025:.007}
 }
 function fly(dt){
  for(let s of shells){
+  if(s.to){shell51(s,dt);continue}
  let step=Math.min(s.left,dt*180),r=cast(s.o,s.axis,step,false,s.u),b=r.target
  s.left-=r.max;s.o.copy(r.p)
- s.line.geometry.setFromPoints([s.o.clone().addScaledVector(s.axis,-Math.min(24,range42-s.left)),s.o]);s.line.visible=true
+ s.line.geometry.setFromPoints([s.o.clone().addScaledVector(s.axis,-Math.min(24,(s.range||320)-s.left)),s.o]);s.line.visible=true
  if(!b&&r.max>=step&&s.left>.001)continue
  let msg='未命中'
  let through35=Infinity
@@ -1138,12 +1313,14 @@ function fly(dt){
  through35=absorb35(s.h?270:108);flashAt(r.p,1.4,0x71eaff)
  }
  if(!through35){msg=dur35?'盾牌格擋':'盾牌破碎';incoming16(-s.axis.x,-s.axis.z,0,msg)}else if(b){
- let loss=s.h?125:60
+ const factor=s.u!==player?1:s.h?(model51==='tank'?1.24:model51==='scout' ? .8 : 1):model51==='scout' ? .7 : 1
+ let loss=Math.round((s.h?125:60)*factor)
  if(b.type==='mech'){
  let part=r.face.object,zone=part.userData.zone
  let normal=r.face.face.normal.clone().transformDirection(part.matrixWorld)
  let [outcome,dmg]=armor(zone,Math.abs(normal.dot(s.axis)),s.h)
- loss=Math.min(dmg*5.4,through35)
+ loss=Math.min(Math.round(dmg*5.4*factor),through35)
+ if(b===player)loss=resist51(loss)
  msg=(through35<Infinity?'盾牌破碎 · ':'')+bodyParts[zone]+' '+(damage26(b,zone,loss)?'摧毀':outcome)
  b.impact={part,h:s.h,t:0,sign:Math.sign(part.position.x)}
  }else msg='命中'
@@ -1203,7 +1380,7 @@ function updateScope46(){
  if(scoped46&&!canScope46())setScope46(false)
  if(!scoped46)return
  const distance=Math.round(muzzle46().distanceTo(aim))
- $('rangeRead46').textContent='2×   /   '+(distance>range42?'超出射程 '+distance:distance)+' m'
+ $('rangeRead46').textContent='2×   /   '+(distance>reach51(heavy)?'超出射程 '+distance:distance)+' m'
 }
 function pilotCam(){
  if(scoped46&&!canScope46())setScope46(false)
@@ -1214,7 +1391,8 @@ function pilotCam(){
  cam.position.copy(base).addScaledVector(dir,len);cam.rotation.set(pitch-(fp?0:.21-.15*zoom),yaw,0,'YXZ');cam.fov=60-10*zoom+8*power30*(1-zoom)
  if(scoped46)cam.fov=360/Math.PI*Math.atan(Math.tan(cam.fov*Math.PI/360)/2)
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
- aim.copy(cast(cam.position,cam.getWorldDirection(new Vec()),range42,true).p)
+ aim.copy(cast(cam.position,cam.getWorldDirection(new Vec()),reach51(heavy),true).p)
+ sight51()
 }
 let jump=0,vy=0,duck=0,lean=0,burst=null,recover=0,readySide=0,readyRam=0,taps={}
 function resetMoves(){setScope46(false);if(flight43)settle43();centreStance();raised35=false;power30=0;boost30=false;clear23();
@@ -1276,8 +1454,8 @@ function maneuver(dt,target){
  boost30=!!(sprint&&((keys.w&&!keys.s)||(jump&&!flight43&&!keys.a&&!keys.d&&!keys.s)))
  if(boost30){
   if(target.lengthSq()<.001)target.set(0,0,-1).applyAxisAngle(upAxis,yaw)
-  target.setLength(jump?34:28)
- }else target.multiplyScalar(mobility26(u)*(keys.c?.45:sprint?1.75:1))
+  target.setLength(jump?34:frame51.boost)
+ }else target.multiplyScalar(frame51.walk/8*mobility26(u)*(keys.c?.45:sprint?1.75:1))
  let accel=boost30?(jump?65:54):flight43?18:jump?6:velocity.length()>9?58:keys.c?15:!keys.w&&!keys.a&&!keys.s&&!keys.d?12:sprint?10:5
  velocity.add(target.sub(velocity).clampLength(0,accel*dt))
  roofApproach44(u)
@@ -1318,9 +1496,15 @@ function drive(dt,x,z){
  let speed=velocity.length()
  phase10+=Math.PI*speed*dt/(2.2+.225*speed)
  zoom+=(Number(ads)-zoom)*(1-Math.exp(-12*dt))
- spread+=((.006+.029*speed/8)-spread)*(1-Math.exp(-dt*3.5))
+ spread+=(((model51==='sniper'&&heavy&&ads ? .002 : .006)+.029*speed/8)-spread)*(1-Math.exp(-dt*3.5))
  pilotCam()
- let o=muzzle46(),desired=aim.clone().sub(o).normalize(),local=desired.clone().applyAxisAngle(upAxis,-yaw-Math.PI)
+ let o=muzzle46(),desired=aim.clone().sub(o)
+ if(indirect51()){
+  const goal=target51()
+  desired.copy(goal).sub(o);desired.y+=4*arcRise51(o,goal)
+ }
+ desired.normalize()
+ const local=desired.clone().applyAxisAngle(upAxis,-yaw-Math.PI)
  u.gun.quaternion.rotateTowards(new T.Quaternion().setFromUnitVectors(new Vec(0,0,1),local),dt*1.05)
  let axis=new Vec(0,0,1).applyQuaternion(u.gun.quaternion).applyAxisAngle(upAxis,yaw+Math.PI)
  $('ring').style.borderColor=axis.angleTo(desired)>.012?'orange':'white'
@@ -1354,6 +1538,7 @@ function drive(dt,x,z){
 const originalFov=cam.fov
 function frameCamera(){renderer.domElement.style.cursor=cursor34?'default':view===2&&!paused&&!end?'none':'crosshair';
  $('ring').hidden=view!==2
+ if(preview51)preview51.visible=false
  if(view===2){cam.aspect=innerWidth/innerHeight;pilotCam();$('dot').style.left='50%';$('dot').style.top='50%';$('ring').style.width=$('ring').style.height=innerHeight*spread*error28(player)/Math.tan(cam.fov*Math.PI/360)+'px';return}
  resetMoves();cam.fov=originalFov;player.legs.forEach(l=>{l.position.y=4;l.rotation.z=0});player.group.visible=true;rig10.rotation.set(0,0,0);rig10.position.set(0,0,0);player.gun.quaternion.identity()
 
@@ -1442,7 +1627,8 @@ function recoveryHUD46(){
  if(!notice46.hidden&&(performance.now()>=noticeUntil46||lab||end))notice46.hidden=true
 }
 onkeydown=e=>{
- if($('atlas42').open)return
+ if($('atlas42').open||$('hangar51').open)return
+ if(e.code==='KeyH'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){$('choose51').click();return}
  if(e.code==='AltLeft'&&canScope46()){
   e.preventDefault()
   altUsed46=true
@@ -1517,7 +1703,7 @@ onkeyup=e=>{
 }
 onblur=()=>{altUsed46=false;cursor34=relock34=false;cancelShot();raised35=false;keys={};taps={}}
 onmousemove=e=>{
- if($('atlas42').open)return
+ if($('atlas42').open||$('hangar51').open)return
  if(cursor34||replay19)return
  if(view===2){
   const locked=!!document.pointerLockElement
@@ -1640,7 +1826,7 @@ function display14(){recoveryHUD46();updateScope46();hud35();screen28();panel26(
  for(let [id,on] of [['light14',!heavy&&!sword23],['heavy14',heavy&&!sword23],['bladeTab',sword23]]){
  let style=$(id).style;style.background=on?'#ffcf72':'#273d4a';style.color=on?'#142431':'#b0c2c9'
  }
- $('load14').textContent=label17();$('mag17').hidden=heavy||sword23;$('mag17').textContent='▮'.repeat(ammo17)+'▯'.repeat(15-ammo17)+'  '+ammo17+'/15'
+ $('load14').textContent=label17();$('mag17').hidden=heavy||sword23;$('mag17').textContent='▮'.repeat(ammo17)+'▯'.repeat(capacity51-ammo17)+'  '+ammo17+'/'+capacity51
  floats14=floats14.filter(({p,el,start})=>{
  let t=time-start;if(t>=1.15){el.remove();return false}
  let q=p.clone().project(cam),ok=Math.abs(q.z)<=1&&Math.abs(q.x)<1&&Math.abs(q.y)<1
@@ -1710,13 +1896,13 @@ function draw16(){
  arc.style.opacity=label.style.opacity=Math.min(1,(1.6-time+h.t)*3)
 }
 
-const gap17=.15,reload17=2
-let ammo17=15,lightAt17=0,heavyAt17=0
-function reset17(delay=0){expose35=0;dur35=600;energy35=100;empty35=raised35=false;rest35=0;clear23();next23=time+delay;
- ammo17=15;lightAt17=heavyAt17=time+delay;fire=tap=false;sync17()
+const capacity51=model51==='scout'?24:15,gap17=model51==='scout' ? .095 : .15,reload17=2
+let ammo17=capacity51,lightAt17=0,heavyAt17=0
+function reset17(delay=0){expose35=0;dur35=frame51.shield;energy35=100;empty35=raised35=false;rest35=0;clear23();next23=time+delay;
+ ammo17=capacity51;lightAt17=heavyAt17=time+delay;fire=tap=false;sync17()
 }
 function sync17(){
- if(!ammo17&&time+1e-8>=lightAt17)ammo17=15
+ if(!ammo17&&time+1e-8>=lightAt17)ammo17=capacity51
  player.cd=Math.max(0,(sword23?next23:heavy?heavyAt17:lightAt17)-time-1e-8)
 }
 function label17(){if(!usable26())return "手臂損毀";if(sword23)return stage23===3&&time<next23?(armed24?'重斬收招':'重拳收招'):stage23+' / 3';
@@ -2004,7 +2190,7 @@ function pose27(u,dt){
 const center27=new Vec(0,6,0)
 for(let u of [player,rival]){
  u.rest27=[]
- u.group.traverse(m=>{if(m.isMesh&&!u.legs.includes(m.parent))u.rest27.push([m,m.position.clone()])})
+ u.group.traverse(m=>{if(m.isMesh&&m.parent!==u.gun&&!u.legs.includes(m.parent))u.rest27.push([m,m.position.clone()])})
 }
 let order27=null
 for(let z of [1,2,3,4,5])$('aim27'+z).onclick=()=>{
@@ -2019,7 +2205,7 @@ function shoot27(){
  if(player.parts[z]&&rival.parts[5]){
  player.group.updateMatrixWorld(true)
  player.group.traverse(m=>{
- if(!m.isMesh||!m.visible||m.userData.zone!==z||m===player.gun)return
+ if(!m.isMesh||!m.visible||m.userData.zone!==z||m===player.gun||m.parent===player.gun)return
  let d=m.getWorldPosition(new Vec()).sub(o).normalize(),r=cast(o,d,320,false,rival)
  if(r.target!==player||r.face?.object.userData.zone!==z)return
  let v=Math.abs(r.face.face.normal.clone().transformDirection(r.face.object.matrixWorld).dot(d))
@@ -2030,7 +2216,7 @@ function shoot27(){
  launch(rival,o,best,true);$('notice27').textContent='已開砲 · '+bodyParts[z]
 }
 
-function sensor28(u){return u.parts?.[1]===0?132.5:265}
+function sensor28(u){return (u===player?frame51.scan:265)*(u.parts?.[1]===0 ? .5 : 1)}
 function error28(u){return u.parts?.[1]===0?2:1}
 function screen28(){
  const damaged=player.parts[1]===0
@@ -2064,7 +2250,7 @@ function exhaust30(){
  }
 }
 
-let expose35=0,dur35=600,energy35=100,rest35=0,empty35=false,raised35=false
+let expose35=0,dur35=frame51.shield,energy35=100,rest35=0,empty35=false,raised35=false
 const shield35=new T.Group();scene.add(shield35);shield35.visible=false
 for(let [x,y,z,w,h,d,c] of [
  [0,0,0,2.8,4.3,.45,0x152937],[0,0,.29,2.48,3.96,.23,0x47758b],
@@ -2106,6 +2292,7 @@ function arms35(){
  let right=heavy||sword23
  player.gun.position.x=right?1.64:-1.64
  player.gun.userData.zone=right?5:3
+ for(const part of player.gun.children){part.visible=heavy;part.userData.zone=player.gun.userData.zone}
  player.gun.visible=!sword23&&!!player.parts[right?5:3]
 }
 function hud35(){
@@ -2118,7 +2305,7 @@ function hud35(){
  shield35.rotation.y=yaw+Math.PI+side*(up?0:1.24)
  $('fuel35').style.width=energy35+'%'
  $('fuel35').style.background=empty35?'#ff7658':'#54ddff'
- $('shieldBar35').style.width=dur35/6+'%';$('shieldHP35').textContent=dur35+' / 600'
+ $('shieldBar35').style.width=100*dur35/frame51.shield+'%';$('shieldHP35').textContent=dur35+' / '+frame51.shield
  $('num35').textContent=Math.floor(energy35)+' / 100'
  $('guard35').textContent=(side===1?'右':'左')+'臂盾 · '+(!dur35?'盾牌破碎':!has?'手臂損毀':empty35?'回充中':up?'正面防禦':'按住左 Ctrl')
 }
@@ -2136,6 +2323,10 @@ function coverage42(o){
                    :new Vec(o.entry+o.dir*4,6+o.height,o.edge+o.span+5)
  const paths=['north','mid','south'].map(key=>V.nav.results.mech[key].path.map(([x,z])=>{
   const dir=new Vec(x,5.6,z).sub(from),d=dir.length()
+  if(model51==='mortar'){
+   const target=new Vec(x,0,z),distance=dist(from,target)
+   return [x,z,distance>=30&&distance<=range42&&dist(trace51(from,target,{t:o.team}).at(-1),target)<1]
+  }
   const inPitch=Math.atan2(from.y+2.5-5.6,Math.hypot(x-from.x,z-from.z))<=.8
   return [x,z,inPitch&&d<=range42&&cast(from,dir.normalize(),d,false,{t:o.team},true).max>=d-.001]
  }))
@@ -2161,7 +2352,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   50',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   51',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
@@ -2248,7 +2439,7 @@ function drawRange42(ridge){
  ring(600,545,5,ink,1,gold);label(612,545,'射擊點',12,white,'left')
  ring(690,545,4,white,1.5,ink);label(702,545,'入口',12,white,'left')
  line([[750,541],[750,548],[850,548],[850,541]],muted,1);label(800,538,'100 m',10,muted)
- label(50,574,'亮線依站立機甲胸口高度計算，已計入俯角限制、地形與建物遮擋。射擊時仍需考慮散布及移動單位。',12,muted,'left')
+ label(50,574,model51==='mortar'?'亮線為榴彈可抵達的地面。建物可能攔截砲彈。':'亮線依站立機甲胸口高度計算，已計入俯角限制、地形與建物遮擋。射擊時仍需考慮散布及移動單位。',12,muted,'left')
  }
  $('access43').setAttribute('aria-pressed',access)
  $('north42').setAttribute('aria-pressed',!!ridge)

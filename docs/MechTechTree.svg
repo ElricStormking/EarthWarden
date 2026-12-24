@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-label="地表回歸機甲藍圖研發路線，五種基本型及進階、傳奇和混合型提案"><defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#163245" stroke-width="1"/></pattern><marker id="end" markerWidth="7" markerHeight="7" refX="5.8" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#839fb3"/></marker></defs><rect width="1600" height="1100" fill="#091723"/><rect width="1600" height="1100" fill="url(#grid)" opacity=".5"/><g font-family="Microsoft JhengHei, Noto Sans CJK TC, sans-serif">
+<text x="68" y="55" font-size="18" font-weight="700" fill="#7dcfe8">EARTHWARDEN     /     RIVERFRONT    51                                      DESIGN    01</text>
+<text x="66" y="119" font-size="46" font-weight="700" fill="#fff">機甲藍圖研發路線</text>
+<text x="68" y="164" font-size="24" font-weight="500" fill="#a9c0d1">回收科技殘片　→　回基地解析藍圖　→　累積實戰經驗與研究進度　→　開發衍生機體</text>
+<text x="1190" y="65" font-size="21" font-weight="700" fill="#79e7cb">實線框　基本型試玩</text>
+<text x="1190" y="106" font-size="21" font-weight="700" fill="#ffcf80">虛線框　未來設計提案</text>
+<text x="68" y="239" font-size="26" font-weight="700" fill="#79e7cb">基本型   BASIC</text>
+<text x="603" y="239" font-size="26" font-weight="700" fill="#ffcf80">進階型   ADVANCED</text>
+<text x="1138" y="239" font-size="26" font-weight="700" fill="#ffcf80">傳奇型   LEGENDARY</text>
+<rect x="68" y="265" width="397" height="98" rx="8" fill="#112e3d" stroke="#70d4ff" stroke-width="2" />
+<text x="90" y="305" font-size="28" font-weight="700" fill="#70d4ff">中型機甲</text>
+<text x="90" y="341" font-size="20" font-weight="500" fill="#f0f7fb">均衡作戰　／　輕砲與重砲</text>
+<rect x="603" y="265" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="625" y="305" font-size="26" font-weight="700" fill="#f0f7fb">多用途改裝</text>
+<text x="625" y="340" font-size="20" font-weight="500" fill="#a9c0d1">擴充出擊前的配裝選擇</text>
+<rect x="1138" y="265" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="1160" y="305" font-size="26" font-weight="700" fill="#f0f7fb">多用途特化</text>
+<text x="1160" y="340" font-size="20" font-weight="500" fill="#a9c0d1">依任務調整火力與防護</text>
+<path d="M466 314H588" fill="none" stroke="#70d4ff" stroke-width="3" marker-end="url(#end)"/>
+<path d="M999 314H1123" fill="none" stroke="#839fb3" stroke-width="3" marker-end="url(#end)"/>
+<rect x="68" y="383" width="397" height="98" rx="8" fill="#112e3d" stroke="#70e9bf" stroke-width="2" />
+<text x="90" y="423" font-size="28" font-weight="700" fill="#70e9bf">輕型偵察</text>
+<text x="90" y="459" font-size="20" font-weight="500" fill="#f0f7fb">前出偵察　／　速射砲與短管砲</text>
+<rect x="603" y="383" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="625" y="423" font-size="26" font-weight="700" fill="#f0f7fb">偵察強化</text>
+<text x="625" y="458" font-size="20" font-weight="500" fill="#a9c0d1">提升目標辨識與回報能力</text>
+<rect x="1138" y="383" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="1160" y="423" font-size="26" font-weight="700" fill="#f0f7fb">戰場偵察</text>
+<text x="1160" y="458" font-size="20" font-weight="500" fill="#a9c0d1">支援跨路情報協作</text>
+<path d="M466 432H588" fill="none" stroke="#70e9bf" stroke-width="3" marker-end="url(#end)"/>
+<path d="M999 432H1123" fill="none" stroke="#839fb3" stroke-width="3" marker-end="url(#end)"/>
+<rect x="68" y="501" width="397" height="98" rx="8" fill="#112e3d" stroke="#a9dcff" stroke-width="2" />
+<text x="90" y="541" font-size="28" font-weight="700" fill="#a9dcff">狙擊型</text>
+<text x="90" y="577" font-size="20" font-weight="500" fill="#f0f7fb">精準直射　／　狙擊砲</text>
+<rect x="603" y="501" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="625" y="541" font-size="26" font-weight="700" fill="#f0f7fb">精準射擊強化</text>
+<text x="625" y="576" font-size="20" font-weight="500" fill="#a9c0d1">提高遠距瞄準穩定度</text>
+<rect x="1138" y="501" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="1160" y="541" font-size="26" font-weight="700" fill="#f0f7fb">遠距狙擊</text>
+<text x="1160" y="576" font-size="20" font-weight="500" fill="#a9c0d1">擅長對付高價值單一目標</text>
+<path d="M466 550H588" fill="none" stroke="#a9dcff" stroke-width="3" marker-end="url(#end)"/>
+<path d="M999 550H1123" fill="none" stroke="#839fb3" stroke-width="3" marker-end="url(#end)"/>
+<rect x="68" y="619" width="397" height="98" rx="8" fill="#112e3d" stroke="#ffbc61" stroke-width="2" />
+<text x="90" y="659" font-size="28" font-weight="700" fill="#ffbc61">重型機甲</text>
+<text x="90" y="695" font-size="20" font-weight="500" fill="#f0f7fb">前線防禦　／　攻堅砲</text>
+<rect x="603" y="619" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="625" y="659" font-size="26" font-weight="700" fill="#f0f7fb">防護強化</text>
+<text x="625" y="694" font-size="20" font-weight="500" fill="#a9c0d1">加強裝甲與盾牌，保留偵察需求</text>
+<rect x="1138" y="619" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="1160" y="659" font-size="26" font-weight="700" fill="#f0f7fb">重裝突破</text>
+<text x="1160" y="694" font-size="20" font-weight="500" fill="#a9c0d1">掩護隊友推進與守住狹口</text>
+<path d="M466 668H588" fill="none" stroke="#ffbc61" stroke-width="3" marker-end="url(#end)"/>
+<path d="M999 668H1123" fill="none" stroke="#839fb3" stroke-width="3" marker-end="url(#end)"/>
+<rect x="68" y="737" width="397" height="98" rx="8" fill="#112e3d" stroke="#b9a6ff" stroke-width="2" />
+<text x="90" y="777" font-size="28" font-weight="700" fill="#b9a6ff">重砲型</text>
+<text x="90" y="813" font-size="20" font-weight="500" fill="#f0f7fb">間接火力　／　榴彈砲</text>
+<rect x="603" y="737" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="625" y="777" font-size="26" font-weight="700" fill="#f0f7fb">榴彈砲強化</text>
+<text x="625" y="812" font-size="20" font-weight="500" fill="#a9c0d1">專攻射程、爆炸範圍或裝填</text>
+<rect x="1138" y="737" width="395" height="98" rx="8" fill="#112232" stroke="#627a8d" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="1160" y="777" font-size="26" font-weight="700" fill="#f0f7fb">遠程火力支援</text>
+<text x="1160" y="812" font-size="20" font-weight="500" fill="#a9c0d1">持續壓制要道和集結區域</text>
+<path d="M466 786H588" fill="none" stroke="#b9a6ff" stroke-width="3" marker-end="url(#end)"/>
+<path d="M999 786H1123" fill="none" stroke="#839fb3" stroke-width="3" marker-end="url(#end)"/>
+<path d="M505 668V904H560M537 786V904" fill="none" stroke="#f1b978" stroke-width="3"/><circle cx="505" cy="668" r="6" fill="#ffbd69"/><circle cx="537" cy="786" r="6" fill="#b9a6ff"/>
+<path d="M560 904H588" fill="none" stroke="#ffcf80" stroke-width="3" marker-end="url(#end)"/>
+<text x="68" y="899" font-size="24" font-weight="700" fill="#ffcf80">跨系分支   HYBRID</text>
+<text x="68" y="934" font-size="22" font-weight="500" fill="#a9c0d1">重型防護  ＋  榴彈曲射</text>
+<rect x="603" y="854" width="930" height="105" rx="8" fill="#2b2826" stroke="#ffcf80" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="625" y="896" font-size="27" font-weight="700" fill="#ffcf80">重甲榴彈砲機</text>
+<text x="625" y="935" font-size="22" font-weight="500" fill="#f0f7fb">混合型提案　兼顧裝甲和曲射，代價可從機動性或射程中選擇。</text>
+<text x="68" y="1020" font-size="22" font-weight="700" fill="#79e7cb">審閱重點</text>
+<text x="205" y="1020" font-size="22" font-weight="500" fill="#a9c0d1">藍圖解鎖研發資格。進階與傳奇的機名、數值、所需經驗與材料仍待試玩後決定。</text>
+<text x="205" y="1058" font-size="22" font-weight="500" fill="#a9c0d1">混合型是跨系機種，取得條件與所屬階級尚未定案。</text>
+</g></svg>
