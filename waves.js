@@ -8,6 +8,7 @@ const roles={
  diver:   {name:'自爆無人機',hp:60,r:1.25,height:1.6,color:0xff3446,damage:145,delay:1.5,radius:6},
  howitzer:{name:'自走榴彈砲',hp:250,r:2.3,height:3.6,color:0xb89155,damage:140,delay:1,cool:5,radius:8}
 }
+const mixedStart=15, impactGap=1.5, diveDuration=1.25
 const scenarios=[
  {name:'步兵戰',hint:'踩踏突擊步兵，留意火箭瞄準',spawns:[
   [0,'assault',397,53],[0,'assault',402,52],[0,'assault',407,53],
@@ -18,8 +19,8 @@ const scenarios=[
   [0,'assault',418,69],[0,'rocket',432,65],[6,'tank',448,60]]},
  {name:'空地聯合戰',hint:'注意側後方，閃出紅色落點圈',spawns:[
   [0,'gunship',388,84],[5,'diver',409,39],[10,'howitzer',449,70],
-  [15,'tank',440,61],[15,'assault',408,53],[15,'rocket',427,57],
-  [15,'gunship',388,39],[15,'diver',415,82]]}
+  [mixedStart,'tank',440,61],[mixedStart,'assault',408,53],[mixedStart,'rocket',427,57],
+  [mixedStart,'gunship',388,39],[mixedStart,'diver',415,82]]}
 ]
 function touchesVehicle(x,z){
  return drill.foes.some(b=>!b.air&&!b.feet&&b.hp>0&&Math.hypot(x-b.x,z-b.z)<2.4+b.r)
@@ -57,7 +58,7 @@ function startDrill(wave){
  $('waveChoice').selectedIndex=wave
  $('startDrill').textContent='開始 / 重試'
  $('wavePanel').hidden=$('waveExit').hidden=false
- drill={wave,start:time,index:0,foes:[],rounds:[],cover:[],field:new T.Group(),cleared:0}
+ drill={wave,start:time,nextThreat:0,index:0,foes:[],rounds:[],cover:[],field:new T.Group(),cleared:0}
  scene.add(drill.field)
  for(const [x,z] of [[386,53],[408,69]]){
   const o={x,z,width:2,depth:6,height:4}
@@ -212,7 +213,7 @@ function trackEnemy(b,dt){
   return
  }
  if(b.dive){
-  const {from,to,start}=b.dive,k=Math.min(1,(time-start)/1.25)
+  const {from,to,start}=b.dive,k=Math.min(1,(time-start)/diveDuration)
   const p=from.clone().lerp(to,k*k)
   const old=muzzle(b),axis=p.clone().sub(old),len=axis.length()
   const r=cast(old,axis.normalize(),len,false,b)
@@ -287,7 +288,19 @@ function trackEnemy(b,dt){
    break
   }
  }
- if(ready&&time>=b.nextFire)b.lock={target,due:time+spec.delay}
+ if(!ready||time<b.nextFire)return
+ if(drill.wave===2&&time-drill.start>=mixedStart){
+  // Keep the next artillery impact out of the first mixed volley.
+  if(b.role==='howitzer'&&time-drill.start<mixedStart+5.3)return
+  if(b.role==='rocket'||b.role==='tank'||b.role==='diver'){
+   // Wait before locking so the aim point and visible countdown stay honest.
+   const flight=b.role==='diver'?diveDuration:muzzle(b).distanceTo(target)/spec.speed
+   const eta=time+spec.delay+flight
+   if(eta<drill.nextThreat)return
+   drill.nextThreat=eta+impactGap
+  }
+ }
+ b.lock={target,due:time+spec.delay}
 }
 const dangerCircle=new T.RingGeometry(.94,1,64)
 const dangerPaint=new T.MeshBasicMaterial({color:0xff3925,side:T.DoubleSide})

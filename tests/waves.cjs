@@ -89,6 +89,32 @@ $('open26').click();assert(!drill&&!units.some(u=>u.role))
 assert(legal(386,53)&&pass(408,69)&&rival.group.visible)
 console.log('Air, artillery, mixed battle, death and reset OK')
 
+// Measure actual damage events at the default spawn. Extra HP keeps the
+// observer alive through the second volley without blocking any shots.
+for(const fps of [10,30,60,120]){
+ startDrill(2)
+ assert.equal(drill.nextThreat,0)
+ const hits=[],originalDamage=damagePlayer
+ player.hp=5000
+ damagePlayer=(b,...args)=>{
+  const hp=player.hp
+  originalDamage(b,...args)
+  if(player.hp<hp&&time-drill.start>=15&&['rocket','diver','tank','howitzer'].includes(b.role)){
+   hits.push({role:b.role,t:time-drill.start})
+  }
+ }
+ try{
+  for(let i=0;i<fps*26;i++)tick(1/fps)
+ }finally{damagePlayer=originalDamage}
+ assert.deepEqual(hits.map(h=>h.role),['rocket','diver','tank','howitzer','rocket'])
+ for(let i=1;i<hits.length;i++){
+  const gap=hits[i].t-hits[i-1].t
+  assert(gap>=1-1e-6&&gap<=2, 'Unexpected impact interval at '+fps+' fps: '+gap)
+ }
+ console.log('Mixed impacts at',fps,'fps:',hits.map(h=>h.t.toFixed(2)).join(' / '))
+}
+console.log('Wave 3 cadence OK')
+
 // Complete a run using the player's normal light gun and controls. Fix the
 // scatter sample so this integration test is independent of the random seed.
 const random37=Math.random
