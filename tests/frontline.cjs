@@ -24,9 +24,6 @@ for(let frame=0;frame<260;frame++){
   if(!b.air)assert(legal(b.x,b.z))
  }
 }
-assert.deepEqual([0,1,2].map(l=>front.foes.filter(b=>b.lane===l).length),[5,5,5])
-assert.equal(front.foes.length,15)
-for(let lane=0;lane<3;lane++)assert.equal(reinforce(lane,54+3+lane),false)
 assert.equal(player.hp,900)
 assert.deepEqual([...seen38].sort(),Object.keys(roles).sort())
 assert.equal(front.foes.filter(b=>b.air&&b.lane===2).length,2)
@@ -51,6 +48,11 @@ assert(player.hp>0&&player.hp<900)
 assert($('stats').textContent.includes('敵援'))
 assert(front.foes.some(b=>b.role==='howitzer'&&b.nextFire>time))
 console.log('Main mid lane, spotting and spacing OK',Math.round(player.hp),incoming38.map(n=>n.toFixed(2)))
+// Bridgehead towers can kill early reinforcements. Verify capacity
+// after replacements have arrived, not at a fixed pre-combat instant.
+assert.deepEqual([0,1,2].map(l=>front.foes.filter(b=>b.lane===l).length),[5,5,5])
+assert.equal(front.foes.length,15)
+for(let lane=0;lane<3;lane++)assert.equal(reinforce(lane,54+3+lane),false)
 clearFront()
 assert(!units.some(b=>b.field))
 assert.equal(front.rounds.length,0)
