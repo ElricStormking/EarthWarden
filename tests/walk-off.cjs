@@ -33,17 +33,23 @@ function walkOff(o,dir,fps,key='w'){
   assert(solid,'clear exit blocked '+label)
   return 'wall'
  }
- assert(deck43||legal(player.x,player.z),'unsafe landing '+label)
+ // East ends of the two riverfront walls now drop directly into the gorge.
+ if(dir===3&&['S04','S05'].includes(o.id)){
+  assert(replay19?.gorge&&gap49(replay19.p.x,replay19.p.z),'exposed drop '+label)
+  stop19();return 'gorge'
+ }
+ assert(!replay19,'unexpected fall '+label)
+ assert(deck43||legal(player.x,player.z)||bank50(player.x,player.z)&&!gap49(player.x,player.z),'unsafe landing '+label)
  return deck43?'step':'ground'
 }
 for(const fps of [10,30,60,120]){
- const counts={ground:0,step:0,wall:0}
+ const counts={ground:0,step:0,wall:0,gorge:0}
  for(const o of surfaces47){
   let left=false
   for(let i=0;i<4;i++){
    const result=walkOff(o,i,fps)
    counts[result]++
-   if(result!=='wall')left=true
+   if(result==='ground'||result==='step')left=true
   }
   assert(left,'no exit '+o.id)
  }

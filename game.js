@@ -215,10 +215,23 @@ function fit47(o){
   player.z=clamp(player.z,o.z-o.depth/2+inset,o.z+o.depth/2-inset)
  }
 }
-// Ordinary locomotion stays on the original clearance map. Airborne
-// feet and a physical shove can cross the last few metres at the bank.
+// Only the player can walk past the navigation margin. Use the actual
+// bank and bridge outlines for support, and keep solid scenery intact.
+function bank50(x,z){
+ return !lab&&gap49(x,z,6)&&openBank49(x,z)
+}
+function move50(x,z,avoidVehicle=true){
+ if(player.hp<=0||!step48(x,z,avoidVehicle))return false
+ player.x=x;player.z=z
+ // Check actual movement, not camera lean or other collision probes.
+ if(!lab&&!flight43&&!deck43&&!jump&&!vy&&gap49(x,z)){
+  plunge49(player,'失足墜谷')
+  return false
+ }
+ return true
+}
 function air49(x,z){
- return !lab&&x>3&&x<797&&z>3&&z<437&&gap49(x,z,5)&&
+ return !lab&&x>3&&x<797&&z>3&&z<437&&gap49(x,z,6)&&
   !solids47.some(o=>o.height>jump&&(!o.bottom||jump+9>o.bottom)&&onRoof43(o,x,z,1.5))
 }
 function plunge49(u,cause='墜入河谷'){
@@ -228,11 +241,11 @@ function plunge49(u,cause='墜入河谷'){
  return true
 }
 function landing49(){
- if(lab||jump>1e-7||!gap49(player.x,player.z,5))return false
+ if(lab||jump>1e-7||!gap49(player.x,player.z,6))return false
  const {x,z}=player
  if(plunge49(player))return true
  // Feet on the dry lip or on a bridge settle on the same side.
- const safe=legal(x,z)?{x,z}:clearLanding45(x,z,7)
+ const safe=legal(x,z)||bank50(x,z)?{x,z}:clearLanding45(x,z,7)
  if(!safe)return false
  player.x=safe.x;player.z=safe.z;land43(null)
  return true
@@ -722,7 +735,7 @@ function elevation42(u){
 }
 function walk42(u,x,z){
  if(u===player&&(deck43||flight43))return roofStep43(x,z)
- if(legal(x,z))return true
+ if(legal(x,z)||u===player&&bank50(x,z))return true
  if(drill)return false
  for(const o of posts42){
   const [s,v]=local42(o,x,z)
@@ -1031,7 +1044,7 @@ for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))con
 if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*dt/(Math.hypot(x,z)||1)
 const wasAir=jump>0||vy!==0,wasRam=!!burst?.ram,right45=x,back45=z
 if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?20:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(flight43?.fall)fall48(dt)
-if(!flight43?.slide){if(step48(u.x+x*s,u.z,false))u.x+=x*s;if(step48(u.x,u.z+z*s,false))u.z+=z*s}
+if(!flight43?.slide){move50(u.x+x*s,u.z,false);move50(u.x,u.z+z*s,false)}
 let theta=Math.atan2(aim.x-u.x,aim.z-u.z);u.group.rotation.y=theta
 cancelShot()}
 if(!wasAir&&!wasRam)press49(player,rival,ox,oz)
@@ -1253,8 +1266,8 @@ function maneuver(dt,target){
  result=ramMsg;until=time+1;flashAt(new Vec(x,4,z),2,0xffae44)
  }
  burst.left=0;break}
- if(!step48(x,z,!ram)){burst.left=0;break}
- u.x=x;u.z=z;step-=s;burst.left-=s
+ if(!move50(x,z,!ram)){burst.left=0;break}
+ step-=s;burst.left-=s
  if(flight43||ram&&ramUnits(dir)){burst.left=0;break}
  }
  if(burst.left<1e-5){burst=null;recover=time+(ram?.55:.15)}
@@ -1271,8 +1284,7 @@ function maneuver(dt,target){
  let n=Math.max(1,Math.ceil(velocity.length()*dt/.3))
  for(let i=0;i<n;i++)for(let k of ['x','z']){let delta=velocity[k]*dt/n
   const x=u.x+(k==='x'?delta:0),z=u.z+(k==='z'?delta:0)
-  if(step48(x,z))u[k]+=delta
-  else{
+  if(!move50(x,z)){
    if(flight43&&delta)flight43.wall=roofAt43(x,z,4.5)
    velocity[k]=0
   }
@@ -1592,7 +1604,7 @@ function counterFire(){
 }
 function warningHUD(){
  if(!lab&&gap49(player.x,player.z,11)){
-  $('warn').textContent=gap49(player.x,player.z)?'⚠ 河谷上空 · 落入即摧毀':'⚠ 河谷邊緣 · 當心推擠'
+  $('warn').textContent=gap49(player.x,player.z)?'⚠ 河谷上空 · 落入即摧毀':'⚠ 河谷邊緣 · 踏空即墜毀'
   return
  }
  if(time<ramUntil){$('warn').textContent=ramMsg;return}
@@ -1861,8 +1873,9 @@ function slash23(dt){
  let step=6*mobility26(player)*(k-clamp(old/(c.big?.31:.21),0,1))
  while(step>1e-7){
  let s=Math.min(.1,step),x=player.x+c.dir.x*s,z=player.z+c.dir.z*s
- if(!walk42(player,x,z)||touchesVehicle(x,z)||!drill&&Math.hypot(rival.x-x,rival.z-z)<Math.min(5.8,dist(player,rival)))break
- player.x=x;player.z=z;step-=s
+ if(!drill&&Math.hypot(rival.x-x,rival.z-z)<Math.min(5.8,dist(player,rival)))break
+ if(!move50(x,z)||flight43)break
+ step-=s
  }
  lift=Math.sin(k*Math.PI)
  const swing=clamp((k-.45)/.55,0,1)
@@ -2148,7 +2161,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   49',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   50',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
