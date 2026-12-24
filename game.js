@@ -79,7 +79,7 @@ else if(m&&m.includes('殘樓')){
 mesh(x,h*.46,z,w,h*.92,d,0x92877c)
 for(let i=4;i<h-1;i+=4)mesh(x,i,z,w+.2,1.25,d+.2,0x485057)
 for(let j=-1;j<=1;j++)mesh(x+j*w*.37,h*.48,z,2,h,d+.4,0xb0a998)
-mesh(x,h-.5,z+d*.28,w,2,d*.45,0x746e68)}
+mesh(x,h-.5,z+d*.28,w,id==="M4"?1:2,d*.45,0x746e68)}
 else mesh(x,h/2,z,w,h,d,id.startsWith('N')?0x928472:id.startsWith('K')?0x737876:id.startsWith('S')?0xb07356:o.parent?0x99b2ac:0x899298)
 if(h>=2)blocks.push(o)}
 let player=unit(87,220,0,'mech')

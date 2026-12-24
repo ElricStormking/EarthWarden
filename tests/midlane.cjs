@@ -33,3 +33,27 @@ for (const team of [0,1]) {
   assert.equal(units.filter(b=>b.arrived).length,3)
 }
 console.log('Mid-lane cover and two-way squad traversal OK')
+
+// V40.1. The roof shields low targets but no longer hides a standing mech.
+const inner = towers22.find(t => t.site === 'R4')
+assert.equal(buildings.find(o => o.id === 'M4').height,7)
+const east = V.nav.results.mech.mid.path.filter(([x]) => x >= 480)
+let covered = 0
+for (let i=1;i<east.length;i++) {
+  const [x,z] = east[i]
+  Object.assign(player,{x,z,exposed:0})
+  if (dist(inner,player)<=range21(inner) && towerSight22(inner,player))
+    covered += Math.hypot(x-east[i-1][0],z-east[i-1][1])
+}
+assert.equal(Math.round(covered),142)
+units = [player,inner]
+next = Infinity
+Object.assign(player,{x:595,z:239})
+const hpBefore = player.hp
+tick(.01)
+assert(inner.focus22 === player)
+assert.equal(player.hp,hpBefore-16)
+duck = 2.2
+assert(!towerSight22(inner,player))
+assert(!towerSight22(inner,{type:'bot',route:[],x:595,z:239}))
+console.log('R4 coverage, live shot and low cover OK')

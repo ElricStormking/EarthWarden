@@ -1,6 +1,12 @@
-# EarthWarden · Riverfront V40 Prototype
+# EarthWarden · Riverfront V40.1 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+
+## V40.1 紅方中路內塔
+
+[三路戰術俯視圖](docs/TowerLayout-V40.1.png) · [R4 射線前後對照](docs/R4-V40.1.png)
+
+R4 前方的機修廠降至 7 公尺。沿中路往紅方基地推進時，站立機甲在廠房南側轉彎就可能被 R4 鎖定。靠近南牆中段時可按住 C 蹲下，觀察鎖定提示。塔位、射程、傷害與繞行路線維持原設定。
 
 ## V40 中路廠區
 
