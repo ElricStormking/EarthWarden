@@ -187,7 +187,19 @@ for(const sign of [-1,1]){
  nearAngle(feetYaw,yaw-sign*waistLimit)
  document.pointerLockElement=null
 }
-console.log('Incremental waist follow, reverse and idle at both edges OK')
+assert.equal(heading(-Math.PI/2),'090°')
+assert.equal(heading(2*Math.PI),'000°')
+assert.equal(heading(-2*Math.PI-Math.PI/2),'090°')
+startDrill(2)
+assert(!document.pointerLockElement)
+lockOnEntry();assert.equal(document.pointerLockElement,renderer.domElement)
+moveMouse(125*Math.PI/180/.002);tick(1/60)
+assert(moveText().includes('瞄準 215°　下身 095°'))
+moveMouse(5*Math.PI/180/.002);tick(1/60)
+assert(moveText().includes('瞄準 220°　下身 100°'))
+onkeydown({key:'y'});assert(!document.pointerLockElement)
+onkeydown({key:'y'});assert(document.pointerLockElement)
+console.log('Incremental waist follow, HUD, reverse and idle at both edges OK')
 
 // Track a rear gunship with measured mouse movements, then stop to fire.
 startDrill(2);onkeydown({key:'1'});fp=true

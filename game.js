@@ -470,9 +470,12 @@ function maneuver(dt,target){
  }
  if(!legal(u.x+lean*Math.cos(yaw),u.z-lean*Math.sin(yaw)))lean=0
 }
+function heading(angle){
+ return String((Math.round(-angle*180/Math.PI)%360+360)%360).padStart(3,'0')+'°'
+}
 function moveText(){
  let label=boost30?(ads?"全速瞄準推進":jump?'空中推進 '+jump.toFixed(1)+' m':'推進器衝刺'):burst?(burst.ram?'衝撞':'側移'):jump?'跳躍 '+jump.toFixed(1)+' m':time<recover?'回穩':duck>.4?'蹲伏':Math.abs(lean)>.2?'探身':raised35?'舉盾':keys.shift&&!empty35&&!ads?'加速':'行進'
- return label+'　側移 '+(readySide>time?(readySide-time).toFixed(1)+'s':'就緒')+'　衝撞 '+(readyRam>time?(readyRam-time).toFixed(1)+'s':'就緒')
+ return label+'　瞄準 '+heading(yaw)+'　下身 '+heading(feetYaw)+'　側移 '+(readySide>time?(readySide-time).toFixed(1)+'s':'就緒')+'　衝撞 '+(readyRam>time?(readyRam-time).toFixed(1)+'s':'就緒')
 }
 
 function drive(dt,x,z){
@@ -543,9 +546,18 @@ $('lab').onclick=setupLab;$('leaves').onclick=()=>{shade=(shade+1)%3;$('leaves')
 oncontextmenu=e=>e.preventDefault()
 $('breakB').onclick=collapse;$('pause').onclick=()=>{$('pause').textContent=(cancelShot(),paused=!paused)?'繼續 P':'暫停 P'};$('speed').onclick=()=>{$('speed').textContent=(fast=fast===1?4:fast===4?12:1)+'×'}
 let cursor34=false,relock34=false
-function resume34(){
- if(!relock34||cursor34||view!==2||paused||end||replay19)return
+// Request on the user's actual click/key press. Scripted wave transitions
+// must not undo a deliberate Esc or Y release.
+function lockOnEntry(){
+ if(view!==2||cursor34||paused||end||replay19||document.pointerLockElement)return
  try{renderer.domElement.requestPointerLock?.()?.catch(()=>{})}catch{}
+}
+const pilotEntries=new Set(['pilot','startDrill','open26','lab23','mid14','south14','ramTest','duel'])
+document.addEventListener('click',e=>{
+ if(e.isTrusted&&pilotEntries.has(e.target.id))lockOnEntry()
+})
+function resume34(){
+ if(relock34)lockOnEntry()
 }
 function release34(){
  cursor34=false
@@ -586,10 +598,10 @@ onkeydown=e=>{
  if(k==='y'){
   if(view!==2)$('pilot').click()
   if(document.pointerLockElement)document.exitPointerLock()
-  else try{renderer.domElement.requestPointerLock?.()?.catch(()=>{})}catch{}
+  else lockOnEntry()
   return
  }
- if(k==='v'){if(view!==2)$('pilot').click();fp=!fp}
+ if(k==='v'){if(view!==2){$('pilot').click();lockOnEntry()}fp=!fp}
  if(k==='3'&&!sword23)equip23(true)
  if((k==='1'||k==='2')&&sword23)equip23(false)
  if((k==='1'||k==='2')&&heavy!==(k==='2')){fire=tap=false;heavy=k==='2';sync17()}
@@ -597,7 +609,8 @@ onkeydown=e=>{
  if(k==='m'){
   cancelShot()
   if(document.pointerLockElement)document.exitPointerLock()
-  view===2?$('home').click():$('pilot').click()
+  if(view===2)$('home').click()
+  else{$('pilot').click();lockOnEntry()}
  }
  if(k==='t'&&!drill&&!raised35&&!sword23&&lab&&player.cd<=0&&!paused)cannon(player,Math.PI/2)
  if(k==='f3'){e.preventDefault();debug=!debug}
