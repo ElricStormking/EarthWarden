@@ -153,54 +153,59 @@ for(const sign of [-1,1]){
  startDrill(2)
  document.pointerLockElement=null
  const facing=yaw
- moveMouse(-sign*119*Math.PI/180/.002);tick(1/60)
+ const rad=Math.PI/180
+ const turnBy=degrees=>moveMouse(-sign*degrees*rad/.002)
+ turnBy(119);tick(1/60)
  nearAngle(feetYaw,facing)
  nearAngle(player.group.rotation.y+legFrame.rotation.y,facing+Math.PI)
+ turnBy(2);tick(1/60)
+ nearAngle(feetYaw,facing+sign*rad)
  nearAngle(player.hips.rotation.y,legFrame.rotation.y)
- moveMouse(-sign*2*Math.PI/180/.002);tick(1/60)
- assert(followingAim&&sign*(feetYaw-facing)>0)
- nearAngle(yaw,facing+sign*121*Math.PI/180)
- moveMouse(-sign*59*Math.PI/180/.002);tick(1/60)
- assert(Math.abs(legFrame.rotation.y)<=waistLimit)
- simulate(.55)
- nearAngle(feetYaw,facing+sign*Math.PI)
- nearAngle(legFrame.rotation.y,0)
- assert(!followingAim)
- const edge=sign>0?0:innerWidth-1
- moveMouse(-sign,0,edge)
- const start=yaw
- for(let i=0;i<120;i++){panAtEdge(1/60);tick(1/60)}
- nearAngle(yaw,start+sign*2*Math.PI)
- assert(followingAim)
- for(let i=0;i<75;i++){panAtEdge(1/60);tick(1/60)}
- nearAngle(feetYaw,yaw)
- moveMouse(sign,0,edge+sign)
- assert.equal(edgePan,0)
- moveMouse(-sign,0,edge);onkeydown(ctrl34);assert.equal(edgePan,0);onkeyup(ctrl34)
- moveMouse(-sign,0,edge);onblur();assert.equal(edgePan,0)
- moveMouse(-sign,0,edge);$('pause').click();assert.equal(edgePan,0);$('pause').click()
+ turnBy(5);tick(1/60)
+ nearAngle(feetYaw,facing+sign*6*rad)
+ simulate(.7)
+ nearAngle(feetYaw,facing+sign*6*rad)
+ nearAngle(yaw,facing+sign*126*rad)
+ turnBy(-12);tick(1/60)
+ nearAngle(feetYaw,facing+sign*6*rad)
+ nearAngle(legFrame.rotation.y,-sign*108*rad)
+
+ // The cursor at either edge must not generate motion on idle frames.
+ moveMouse(-sign,0,sign>0?0:innerWidth-1)
+ const start=yaw,base=feetYaw
+ for(let i=0;i<20;i++)loop(prev+16)
+ nearAngle(yaw,start);nearAngle(feetYaw,base)
+ onkeydown(ctrl34);turnBy(12);onkeyup(ctrl34);nearAngle(yaw,start)
  document.pointerLockElement=renderer.domElement
- moveMouse(-sign,0,edge);assert.equal(edgePan,0)
+ for(let i=0;i<180;i++){
+  const before=feetYaw
+  turnBy(2);tick(1/60)
+  assert(Math.abs(feetYaw-before)<=2*rad+1e-6)
+  assert(Math.abs(legFrame.rotation.y)<=waistLimit+1e-6)
+ }
+ nearAngle(yaw,start+sign*2*Math.PI)
+ nearAngle(feetYaw,yaw-sign*waistLimit)
  document.pointerLockElement=null
 }
-console.log('Waist follow and continuous free-mouse turn OK')
+console.log('Incremental waist follow, reverse and idle at both edges OK')
 
-// Reproduce a rear gunship intercept without pointer lock or moving the mech.
+// Track a rear gunship with measured mouse movements, then stop to fire.
 startDrill(2);onkeydown({key:'1'});fp=true
 simulate(4.6)
 const rear=drill.foes.find(b=>b.role==='gunship')
 const rearAngle=angle16(rear.x-player.x,rear.z-player.z)
 assert(Math.abs(rearAngle)>waistLimit)
-const side37=Math.sign(rearAngle)
-moveMouse(side37*35,0,side37>0?innerWidth-1:0)
-for(let i=0;i<60&&Math.abs(angle16(rear.x-player.x,rear.z-player.z))>.06;i++){
- panAtEdge(1/60);tick(1/60)
+document.pointerLockElement=renderer.domElement
+for(let i=0;i<48;i++){
+ moveMouse(rearAngle/48/.002)
+ tick(1/60)
 }
-moveMouse(-side37)
 assert(Math.abs(angle16(rear.x-player.x,rear.z-player.z))<.07)
 const aimPitch=Math.atan2(rear.y+rear.height/2-8.5,dist(player,rear))
 moveMouse(angle16(rear.x-player.x,rear.z-player.z)/.002,(pitch-aimPitch)/.002)
-simulate(.55);nearAngle(feetYaw,yaw)
+tick(1/60)
+const stoppedFeet=feetYaw
+simulate(.55);nearAngle(feetYaw,stoppedFeet)
 const randBefore=Math.random
 try{
  Math.random=()=>0

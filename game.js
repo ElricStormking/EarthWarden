@@ -114,7 +114,7 @@ let result='',until=0
 function feedback(){
  let d=Math.round(dist(player,aim)),cd=Math.max(0,player.cd)
  $('moves').hidden=view!==2;$('moves').textContent=moveText(); $('hud').hidden=view!==2
- $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':edgePan?'邊緣轉向 · 移回停止':'自由滑鼠')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?'重砲':'輕砲 '+ammo17+'/15')+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>320?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
+ $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠 · Y 連續轉向')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?'重砲':'輕砲 '+ammo17+'/15')+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>320?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
  $('hud').style.borderImage='linear-gradient(to right,#61ffd1 '+(Math.max(0,100-100*cd/(heavy?3:ammo17?gap17:reload17)))+'%,#425969 0) 1'
  $('dot').style.color=time<until&&result.startsWith('命中')?'#ff9260':cd>0?'#ffd283':'#73ffce'
 }
@@ -299,28 +299,19 @@ for(let child of [...player.group.children])if(child!==rig10&&!player.legs.inclu
 const legFrame=new T.Group(),waistLimit=2*Math.PI/3,turnSpeed=Math.PI*4/3
 player.group.add(legFrame)
 legFrame.add(...player.legs)
-let feetYaw=yaw,lastAimYaw=yaw,followingAim=false,edgePan=0
+let feetYaw=yaw
 function centreStance(){
- feetYaw=lastAimYaw=yaw
- legFrame.rotation.y=player.hips.rotation.y=edgePan=0
- followingAim=false
+ feetYaw=yaw
+ legFrame.rotation.y=player.hips.rotation.y=0
 }
 function turnStance(dt){
+ // Transfer only the motion past the waist stop. At rest the base holds
+ // its new heading, even while the torso is at the limit.
  const twist=yaw-feetYaw
- if(Math.abs(twist)>waistLimit||boost30||burst||cut23)followingAim=true
- // Carry any excess from a fast flick directly into the base, never cap aim.
  let remaining=clamp(twist,-waistLimit,waistLimit)
- if(followingAim){
-  remaining-=clamp(remaining,-turnSpeed*dt,turnSpeed*dt)
-  if(!remaining&&yaw===lastAimYaw)followingAim=false
- }
- lastAimYaw=yaw
+ if(boost30||burst||cut23)remaining-=clamp(remaining,-turnSpeed*dt,turnSpeed*dt)
  feetYaw=yaw-remaining
  legFrame.rotation.y=-remaining
-}
-function panAtEdge(real){
- if(view===2&&!paused&&!end&&!cursor34&&!replay19&&!document.pointerLockElement)
-  yaw-=edgePan*Math.PI*real
 }
 let fp=false,ads=false,zoom=0,heavy=true,kick=2,firedBig=true,spread=.006,phase10=0
 function armor(i,cos,h){
@@ -623,27 +614,18 @@ onkeyup=e=>{
  keys[e.key.toLowerCase()]=false
 }
 onblur=()=>{cursor34=relock34=false;cancelShot();raised35=false;keys={};taps={}}
-renderer.domElement.onmouseleave=()=>{edgePan=0}
 onmousemove=e=>{
  if(cursor34||replay19)return
  if(view===2){
   const locked=!!document.pointerLockElement
-  if(paused||end||(!locked&&e.target!==renderer.domElement)){edgePan=0;return}
+  if(paused||end||(!locked&&e.target!==renderer.domElement))return
   yaw-=e.movementX*.002
   pitch=clamp(pitch-e.movementY*.002,-.8,.6)
-  // Free mouse has finite travel. Keep turning at the screen edge until
-  // the player moves inward, leaves the canvas or releases control.
-  if(locked)edgePan=0
-  else if(e.movementX){
-   const side=Math.sign(e.movementX)
-   const gap=side<0?e.clientX:innerWidth-1-e.clientX
-   edgePan=Number.isFinite(gap)?side*clamp(1-gap/24,0,1):0
-  }
   return
  }
  if(drag){yaw-=e.movementX*.007;pitch=clamp(pitch+e.movementY*.006,.18,1.56)}mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);$('dot').style.left=e.clientX+'px';$('dot').style.top=e.clientY+'px'}
 let tap=false
-function cancelShot(){edgePan=0;queue23=0;tap=fire=ads=false;drag=null}
+function cancelShot(){queue23=0;tap=fire=ads=false;drag=null}
 renderer.domElement.onmousedown=e=>{
  if(cursor34)return
  if(relock34&&view===2&&!document.pointerLockElement&&!paused&&!end&&!replay19){resume34();relock34=false;return}
@@ -657,7 +639,6 @@ renderer.domElement.onmousedown=e=>{
 }
 onmouseup=e=>{if(e.button===2)ads=false;if(e.button===0)fire=false;drag=null}
 document.onpointerlockchange=()=>{
- edgePan=0
  if(!document.pointerLockElement)cancelShot()
  else if(cursor34)document.exitPointerLock()
  else relock34=false
@@ -678,7 +659,7 @@ for(let a of batches.values())if(a.length>2){
  g.castShadow=g.receiveShadow=true;scene.add(g)
 }
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
-let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);panAtEdge(real);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
+let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
 $('stats').textContent='時間 '+Math.floor(time)+'s　基地 '+units.filter(u=>u.type==='hq').map(u=>u.hp).join(' / ')+'　機甲 '+player.hp+'　'+label17()+'　小兵命中 北 / 中 / 南 '+shots.join(' / ')+'　藍方近 1.3 秒開火人數 '+[0,1,2].map(l=>units.filter(u=>!u.t&&u.lane===l&&time-u.lastShot<1.3).length).join(' / ')+'　改道 '+rerouted+'　'+end
 $('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();renderer.render(scene,cam);display14();if(drill)drawDrill();requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
