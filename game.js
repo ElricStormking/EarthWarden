@@ -437,7 +437,8 @@ for(let j=-1;j<=1;j++)mesh(x+j*w*.37,h*.48,z,2,h,d+.4,0xb0a998)
 if(o.roofAccess!=='jump')mesh(x,h-.5,z+d*.28,w,2,d*.45,0x746e68)}
 else mesh(x,h/2,z,w,h,d,id.startsWith('N')?0x928472:id.startsWith('K')?0x737876:id.startsWith('S')?0xb07356:o.parent?0x99b2ac:0x899298)
 if(h>=2)blocks.push(o)}
-let player=unit(87,220,0,'mech')
+const home46={x:87,z:220}
+let player=unit(home46.x,home46.z,0,'mech')
 let rival=unit(713,220,1,'mech'),brain={},report={fired:0,duels:0,cover:0,states:new Set()}
 function robot(u){
  let c=teams[u.t],p=u.group,d=0x23303b,steel=0x879292
@@ -467,9 +468,9 @@ function navigate(a,b){
 }
 let result='',until=0
 function feedback(){
- let d=Math.round(dist(player,aim)),cd=Math.max(0,player.cd)
+ let d=Math.round(scoped46?muzzle46().distanceTo(aim):dist(player,aim)),cd=Math.max(0,player.cd)
  $('moves').hidden=view!==2;$('moves').textContent=moveText(); $('hud').hidden=view!==2
- $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠 · Y 連續轉向')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?'重砲':'輕砲 '+ammo17+'/15')+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>320?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
+ $('hud').textContent=(fp?'第一':'第三')+'人稱 · '+(cursor34?'游標操作 · 放開右 Ctrl 返回':document.pointerLockElement?'已鎖鼠':relock34?'點戰場重新鎖鼠':'自由滑鼠 · Y 連續轉向')+' · '+(sword23?(armed24?'動力刀':'徒手拳擊'):heavy?(scoped46?'重砲 · 狙擊 2×':ads?'重砲 · 中鍵或左 Alt 2×':'重砲'):'輕砲 '+ammo17+'/15')+'   '+velocity.length().toFixed(1)+' m/s   '+label17()+'   ｜   瞄準 '+d+' m'+(d>320?' · 超出射程':'')+(time<until?'   ｜   '+result:'')
  $('hud').style.borderImage='linear-gradient(to right,#61ffd1 '+(Math.max(0,100-100*cd/(heavy?3:ammo17?gap17:reload17)))+'%,#425969 0) 1'
  $('dot').style.color=time<until&&result.startsWith('命中')?'#ff9260':cd>0?'#ffd283':'#73ffce'
 }
@@ -707,7 +708,7 @@ u.group.position.set(u.x,elevation42(u)+(u===player?jump:0),u.z);if(u.legs)pose2
 if(lab26)shoot27();if(duel)counterFire();fly(dt)
 if(drill){tickDrill(dt);return}
 if(!lab&&front.enabled)tickEnemies(front,dt)
-for(let u of units)if(u.hp<=0){death19(u);if(u===player||u===rival){if(u===rival)brain={};else{touching45.clear();deck43=flight43=null;resetMoves();velocity.set(0,0,0)};u.x=lab23&&u===rival?Math.min(444,player.x+(armed24?11:9)):lane14?lane14.x+(u.t?85:0):lab?(u.t?444:354):(u.t?713:87);u.z=lane14?lane14.z:lab?61:220;restore26(u);u.hp=u.max;u.cd=3;if(u===player){reset17(3);front.safeUntil=time+5}}else{if(u.type==='hq')end=u.t?'藍方勝利':'紅方勝利';scene.remove(u.group)}}units=units.filter(u=>u.hp>0)}
+for(let u of units)if(u.hp<=0){death19(u);if(u===player||u===rival){if(u===rival)brain={};else{touching45.clear();deck43=flight43=null;resetMoves();velocity.set(0,0,0)};u.x=lab23&&u===rival?Math.min(444,player.x+(armed24?11:9)):lane14?lane14.x+(u.t?85:0):lab?(u.t?444:354):(u.t?713:home46.x);u.z=lane14?lane14.z:lab?61:home46.z;restore26(u);u.hp=u.max;u.cd=3;if(u===player){reset17(3);front.safeUntil=time+5}}else{if(u.type==='hq')end=u.t?'藍方勝利':'紅方勝利';scene.remove(u.group)}}units=units.filter(u=>u.hp>0)}
 function pulse(t,peak,end){
  if(t<=0||t>=end)return 0
  let u=t<peak?t/peak:(end-t)/(end-peak)
@@ -824,16 +825,36 @@ function cast(o,d,max,ignoreHidden,source=player,staticOnly=false){
  if(d.y<0&&-o.y/d.y<max){max=-o.y/d.y;target=null}
  return {face,p:r.at(max,new Vec()),target,max}
 }
+// Use optical magnification relative to the existing right-button view.
+// Camera position, reticle centre, projectile spread and range stay unchanged.
+let scoped46=false,altUsed46=false
+function canScope46(){
+ return view===2&&ads&&heavy&&!sword23&&!paused&&!end&&!cursor34&&!replay19&&!!usable26()
+}
+function setScope46(active){
+ scoped46=!!active&&canScope46()
+ $('scope46').hidden=!scoped46
+}
+function muzzle46(){return new Vec((heavy||sword23?-1.64:1.64)+lean,6+elevation42(player)+jump-duck-drop27(player),0).applyAxisAngle(upAxis,yaw).add(new Vec(player.x,0,player.z))}
+function updateScope46(){
+ if(scoped46&&!canScope46())setScope46(false)
+ if(!scoped46)return
+ const distance=Math.round(muzzle46().distanceTo(aim))
+ $('rangeRead46').textContent='2×   /   '+(distance>range42?'超出射程 '+distance:distance)+' m'
+}
 function pilotCam(){
+ if(scoped46&&!canScope46())setScope46(false)
  let base=new Vec(player.x+lean*Math.cos(yaw),7.8+elevation42(player)+jump-duck-drop27(player)-.65*Math.max(0,drop27(player)-2),player.z-lean*Math.sin(yaw)),offset=fp?new Vec(0,.7,0):new Vec(2.4+1.2*zoom,1.6-.55*zoom,8-1.8*zoom).applyAxisAngle(upAxis,yaw)
  let len=offset.length(),dir=offset.normalize()
  for(let i=.25;i<len;i+=.25){let p=base.clone().addScaledVector(dir,i);if(blocks.some(o=>o.height>p.y&&(!o.bottom||o.bottom<p.y)&&Math.abs(o.x-p.x)<o.width/2+.2&&Math.abs(o.z-p.z)<o.depth/2+.2)){len=i-.2;break}}
- player.group.visible=!fp&&len>2
- cam.position.copy(base).addScaledVector(dir,len);cam.rotation.set(pitch-(fp?0:.21-.15*zoom),yaw,0,'YXZ');cam.fov=60-10*zoom+8*power30*(1-zoom);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ player.group.visible=!fp&&!scoped46&&len>2
+ cam.position.copy(base).addScaledVector(dir,len);cam.rotation.set(pitch-(fp?0:.21-.15*zoom),yaw,0,'YXZ');cam.fov=60-10*zoom+8*power30*(1-zoom)
+ if(scoped46)cam.fov=360/Math.PI*Math.atan(Math.tan(cam.fov*Math.PI/360)/2)
+ cam.updateProjectionMatrix();cam.updateMatrixWorld()
  aim.copy(cast(cam.position,cam.getWorldDirection(new Vec()),range42,true).p)
 }
 let jump=0,vy=0,duck=0,lean=0,burst=null,recover=0,readySide=0,readyRam=0,taps={}
-function resetMoves(){if(flight43)settle43();centreStance();raised35=false;power30=0;boost30=false;clear23();
+function resetMoves(){setScope46(false);if(flight43)settle43();centreStance();raised35=false;power30=0;boost30=false;clear23();
  jump=vy=duck=lean=recover=0;burst=null;taps={}
  player.legs.forEach(l=>l.scale.y=1)
 }
@@ -937,7 +958,7 @@ function drive(dt,x,z){
  zoom+=(Number(ads)-zoom)*(1-Math.exp(-12*dt))
  spread+=((.006+.029*speed/8)-spread)*(1-Math.exp(-dt*3.5))
  pilotCam()
- let o=new Vec((heavy||sword23?-1.64:1.64)+lean,6+elevation42(player)+jump-duck-drop27(player),0).applyAxisAngle(upAxis,yaw).add(new Vec(u.x,0,u.z)),desired=aim.clone().sub(o).normalize(),local=desired.clone().applyAxisAngle(upAxis,-yaw-Math.PI)
+ let o=muzzle46(),desired=aim.clone().sub(o).normalize(),local=desired.clone().applyAxisAngle(upAxis,-yaw-Math.PI)
  u.gun.quaternion.rotateTowards(new T.Quaternion().setFromUnitVectors(new Vec(0,0,1),local),dt*1.05)
  let axis=new Vec(0,0,1).applyQuaternion(u.gun.quaternion).applyAxisAngle(upAxis,yaw+Math.PI)
  $('ring').style.borderColor=axis.angleTo(desired)>.012?'orange':'white'
@@ -1007,8 +1028,65 @@ function release34(){
  if(view!==2||paused||end||replay19)relock34=false
  resume34()
 }
+// A recovery is a relocation within the current battle. Do not run the
+// death/respawn or reload paths: health, equipment and timers stay intact.
+const unstuck46=$('unstuck46'),notice46=$('notice46')
+let noticeUntil46=0
+function returnPoint46(){
+ const free=(x,z)=>legal(x,z)&&!units.some(b=>b!==player&&b.hp>0&&!b.air&&!b.toss&&
+  Math.hypot(b.x-x,b.z-z)<3.5+b.r)
+ if(free(home46.x,home46.z))return home46
+ // Keep the fallback in the open area in front of the friendly hangar.
+ let best=null,d=Infinity
+ for(let x=79;x<=110;x++)for(let z=196;z<=244;z++){
+  const score=(x-home46.x)**2+(z-home46.z)**2
+  if(score<d&&free(x,z)){best={x,z};d=score}
+ }
+ return best
+}
+function canReturn46(){
+ return !lab&&!drill&&!end&&!win19&&!replay19&&player.hp>0&&!$('atlas42').open
+}
+function returnToBase46(){
+ if(!canReturn46())return
+ const spawn=returnPoint46()
+ notice46.textContent=spawn?'已脫困 · 返回藍方基地':'基地出口被占用，請稍後再試'
+ notice46.hidden=false
+ noticeUntil46=performance.now()+2200
+ if(!spawn)return
+ deck43=flight43=null
+ touching45.clear()
+ cancelShot()
+ keys={}
+ velocity.set(0,0,0)
+ if(view===2){yaw=-Math.PI/2;pitch=0}
+ else if(view===1){tx=spawn.x;tz=spawn.z}
+ resetMoves()
+ player.x=spawn.x;player.z=spawn.z
+ player.group.position.set(spawn.x,0,spawn.z)
+ player.group.rotation.y=Math.PI/2
+ player.gun.quaternion.identity()
+ player.impact=null
+ rig10.rotation.set(0,0,0);rig10.position.set(0,0,0)
+ weight10=phase10=zoom=0
+ pose27(player,0)
+ ramUntil=until=0
+ if(view===2)pilotCam()
+}
+unstuck46.onclick=()=>{unstuck46.blur?.();returnToBase46()}
+function recoveryHUD46(){
+ unstuck46.hidden=!!lab||!!drill
+ unstuck46.disabled=!canReturn46()
+ if(!notice46.hidden&&(performance.now()>=noticeUntil46||lab||end))notice46.hidden=true
+}
 onkeydown=e=>{
  if($('atlas42').open)return
+ if(e.code==='AltLeft'&&canScope46()){
+  e.preventDefault()
+  altUsed46=true
+  if(!e.repeat)setScope46(!scoped46)
+  return
+ }
  if(e.code==='ControlLeft'){
   if(view===2&&!replay19&&!end){
    e.preventDefault()
@@ -1022,11 +1100,15 @@ onkeydown=e=>{
   if(!cursor34&&!e.repeat){cursor34=true;relock34=!!document.pointerLockElement||relock34;cancelShot();if(document.pointerLockElement)document.exitPointerLock()}
   return
  }
+ if((e.code==='KeyU'||e.key?.toLowerCase()==='u')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+  if(!e.repeat)returnToBase46()
+  return
+ }
  if(cursor34)return
  if(replay19){e.preventDefault();if(e.key===' ')stop19();return}
  const k=e.key.toLowerCase()
  if(win19){if(k==='r')location.reload();return}
- keys[k]=true
+ if(!e.repeat)keys[k]=true
  if(k===' '&&view===2)e.preventDefault()
  if(e.repeat)return
  action(k)
@@ -1048,7 +1130,7 @@ onkeydown=e=>{
  if(k==='v'){if(view!==2){$('pilot').click();lockOnEntry()}fp=!fp}
  if(k==='3'&&!sword23)equip23(true)
  if((k==='1'||k==='2')&&sword23)equip23(false)
- if((k==='1'||k==='2')&&heavy!==(k==='2')){fire=tap=false;heavy=k==='2';sync17()}
+ if((k==='1'||k==='2')&&heavy!==(k==='2')){fire=tap=false;setScope46(false);heavy=k==='2';sync17()}
  arms35()
  if(k==='m'){
   cancelShot()
@@ -1063,6 +1145,7 @@ onkeydown=e=>{
  if(k==='b'&&!drill)collapse()
 }
 onkeyup=e=>{
+ if(e.code==='AltLeft'&&altUsed46){e.preventDefault();altUsed46=false;return}
  if(e.code==='ControlLeft'){keys.shield=raised35=false;return}
  if(e.code==='ControlRight'){
   if(cursor34){e.preventDefault();release34()}
@@ -1070,24 +1153,30 @@ onkeyup=e=>{
  }
  keys[e.key.toLowerCase()]=false
 }
-onblur=()=>{cursor34=relock34=false;cancelShot();raised35=false;keys={};taps={}}
+onblur=()=>{altUsed46=false;cursor34=relock34=false;cancelShot();raised35=false;keys={};taps={}}
 onmousemove=e=>{
  if($('atlas42').open)return
  if(cursor34||replay19)return
  if(view===2){
   const locked=!!document.pointerLockElement
   if(paused||end||(!locked&&e.target!==renderer.domElement))return
-  yaw-=e.movementX*.002
-  pitch=clamp(pitch-e.movementY*.002,-.8,.6)
+  const sensitivity=scoped46?.001:.002
+  yaw-=e.movementX*sensitivity
+  pitch=clamp(pitch-e.movementY*sensitivity,-.8,.6)
   return
  }
  if(drag){yaw-=e.movementX*.007;pitch=clamp(pitch+e.movementY*.006,.18,1.56)}mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);$('dot').style.left=e.clientX+'px';$('dot').style.top=e.clientY+'px'}
 let tap=false
-function cancelShot(){queue23=0;tap=fire=ads=false;drag=null}
+function cancelShot(){setScope46(false);queue23=0;tap=fire=ads=false;drag=null}
 renderer.domElement.onmousedown=e=>{
  if(cursor34)return
  if(relock34&&view===2&&!document.pointerLockElement&&!paused&&!end&&!replay19){resume34();relock34=false;return}
 
+ if(e.button===1&&view===2){
+  e.preventDefault?.()
+  if(canScope46())setScope46(!scoped46)
+  return
+ }
  if(replay19||paused||end||!(e.button===0||e.button===2))return
  if(view!==2&&e.button===0)return
  if(view!==2){drag=true;return}
@@ -1095,13 +1184,17 @@ renderer.domElement.onmousedown=e=>{
  else ads=true
 
 }
-onmouseup=e=>{if(e.button===2)ads=false;if(e.button===0)fire=false;drag=null}
+onmouseup=e=>{if(e.button===2){ads=false;setScope46(false)}if(e.button===0)fire=false;drag=null}
 document.onpointerlockchange=()=>{
  if(!document.pointerLockElement)cancelShot()
  else if(cursor34)document.exitPointerLock()
  else relock34=false
 }
-onwheel=e=>{if(cursor34){e.preventDefault();return}radius=clamp(radius*(e.deltaY>0?1.15:.86),12,1400)}
+onwheel=e=>{
+ if(canScope46()&&e.deltaY&&e.target===renderer.domElement){
+  e.preventDefault?.();setScope46(e.deltaY<0);return
+ }
+ if(cursor34){e.preventDefault();return}radius=clamp(radius*(e.deltaY>0?1.15:.86),12,1400)}
 
 // Batch static scenery only. Keep destructible and cutaway elements separate.
 let batches=new Map()
@@ -1171,7 +1264,7 @@ function pop14(p,n){
  let el=document.createElement('div');el.className='damage';el.textContent='−'+Math.round(n)
  document.body.append(el);floats14.push({p:p.clone(),el,start:time})
 }
-function display14(){hud35();screen28();panel26();draw16();show22();
+function display14(){recoveryHUD46();updateScope46();hud35();screen28();panel26();draw16();show22();
  if(paused!==wasPaused14){wasPaused14=paused;music14()}
  let hp=Math.max(0,player.hp),v=hp/player.max
  $('health').style.setProperty('--hp',v<=.25?'#ff6256':v<=.5?'#ffc554':'#62e5b4')
@@ -1382,7 +1475,7 @@ mesh(0,0,4.55,.66,.18,6.2,0x415872,box,blade23)
 const edge23=mesh(-.32,0,4.7,.2,.22,6.3,0x6cffff,box,blade23)
 edge23.material=new T.MeshBasicMaterial({color:0x6cffff})
 function clear23(){stage23=queue23=0;cut23=null;blade23.visible=false;for(let f of fists24)f.visible=false}
-function equip23(on){clear23();sword23=on;fire=tap=false;player.gun.visible=!on&&!!player.parts[5];sync17()}
+function equip23(on){setScope46(false);clear23();sword23=on;fire=tap=false;player.gun.visible=!on&&!!player.parts[5];sync17()}
 $('lab23').onclick=()=>{setupLab();lab23=true;shade=0;$('leaves').textContent='空地';rival.x=armed24?370:367;$('pilot').click();equip23(true)}
 function press23(){if(keys.shield||raised35)return;if(!usable26())return;
  if(burst||jump||vy||time<recover||stage23===3&&time<next23)return
@@ -1645,7 +1738,7 @@ function hud35(){
  let has=dur35>0&&!!player.parts[off35()]
  shield35.visible=!!(view===2&&has&&!replay19&&!end&&(!fp||up)&&!(sword23&&!armed24&&!up))
  plates35.visible=!!up
- shield35.traverse(m=>{if(m.isMesh){m.material.opacity=fp?.12:1;m.material.depthWrite=!fp}})
+ shield35.traverse(m=>{if(m.isMesh){m.material.opacity=fp||scoped46?.12:1;m.material.depthWrite=!fp&&!scoped46}})
  shield35.position.set(-side*(up?(time<expose35?2.8:0):2.68)+lean,4.65+elevation42(player)+jump-duck-drop27(player),up?-3.15:-.48).applyAxisAngle(upAxis,yaw).add(new Vec(player.x,0,player.z))
  shield35.rotation.y=yaw+Math.PI+side*(up?0:1.24)
  $('fuel35').style.width=energy35+'%'
@@ -1693,7 +1786,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   45',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   46',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')

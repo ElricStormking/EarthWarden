@@ -1,6 +1,12 @@
-# EarthWarden · Riverfront V45 Prototype
+# EarthWarden · Riverfront V46 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+
+## V46 脫困回基地與重砲二段瞄準
+
+- **卡住時**　主戰場按 **U**，或點上方 **Unstuck 脫困 U** 回藍方基地。鎖鼠時可按住右 Ctrl 叫出游標。保留本局戰況與機體損傷，不用重開遊戲。基地出口被占用時會尋找附近空位。
+- **二段放大**　按 **2** 選重砲，按住滑鼠右鍵瞄準，按一下 **左 Alt** 或 **滑鼠中鍵** 即可再放大 2 倍。再按一次回到一般瞄準，也可用滾輪向上放大、向下還原。放開右鍵會退出瞄準。第一、第三人稱都可使用。
+- **狙擊視野**　放大時顯示刻度與砲口至瞄準點的距離，滑鼠靈敏度減半。重砲射程維持 320 公尺，散布與傷害不變。
 
 ## V45 從狙擊高點跳下與步行碰撞
 
@@ -107,7 +113,7 @@ R4 前方的機修廠降至 7 公尺。沿中路往紅方基地推進時，站�
 ## 開發與驗證
 
 - `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js` 和 `frontline.js` 打包至 `index.html`。
-- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)、[屋頂跳躍測試](tests/jump.cjs) 及 [高點跳離與步行碰撞測試](tests/contact.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
+- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)、[屋頂跳躍測試](tests/jump.cjs)、[高點跳離與步行碰撞測試](tests/contact.cjs) 及 [脫困與瞄準測試](tests/recovery-scope.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
 - [戰鬥設計與驗收](docs/Combat.md) 記錄單位、波次與測試數值。[美術設定集 0.10.2](docs/Mech_Art_Bible_v0.10.2.html) 保留機甲尺度、鏡位及造型參考。
 
 ## 歷史版本紀錄

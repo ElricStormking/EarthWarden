@@ -1,0 +1,70 @@
+const assert=require('node:assert/strict')
+const press46=button=>renderer.domElement.onmousedown({button})
+const key46=key=>onkeydown({key,code:'Key'+key.toUpperCase()})
+$('pilot').click()
+const states46=()=>[player.hp,player.parts.slice(),energy35,dur35,ammo17,heavyAt17,readyRam,readySide,
+ heavy,sword23,fp,front.enabled,front.safeUntil,seq,broken,time,paused,units.map(b=>b.hp)]
+player.hp=566;energy35=42;dur35=370;ammo17=9;readyRam=8;readySide=3;heavyAt17=2
+Object.assign(player,{x:243,z:145})
+action(' ');assert(flight43)
+keys.w=true;fire=tap=ads=true;velocity.set(8,0,0)
+const before46=states46()
+unstuck46.click()
+assert.deepEqual(states46(),before46)
+assert.equal(player.x,87);assert.equal(player.z,220)
+assert(!jump&&!flight43&&!deck43&&!vy&&!lean&&!burst&&!fire&&!tap&&!ads&&!keys.w&&!velocity.length())
+assert.equal(player.group.position.y,0)
+assert.equal(yaw,-Math.PI/2)
+assert(!notice46.hidden)
+const blocker46=unit(87,220,0,'mech')
+player.x=180;player.z=220;paused=true
+deck43=roofAt43(player.x,player.z);assert(deck43)
+key46('u')
+assert(paused&&legal(player.x,player.z)&&!deck43)
+assert(dist(player,blocker46)>=6.5&&dist(player,home46)<12)
+const alternate={x:player.x,z:player.z}
+onkeydown({key:'u',repeat:true})
+assert.equal(dist(player,alternate),0)
+units=units.filter(b=>b!==blocker46)
+paused=false;end='test'
+key46('u');assert.equal(dist(player,alternate),0)
+end='';key46('u');assert.equal(dist(player,home46),0)
+console.log('Unstuck button and U: air, roof, pause, occupied base, state preservation OK')
+
+for(const first of [false,true]){
+ fp=first;zoom=1;heavy=true
+ press46(1);assert(!scoped46)
+ press46(2);pilotCam()
+ let prevented=false
+ const alt={code:'AltLeft',key:'Alt',preventDefault(){prevented=true}}
+ onkeydown(alt);assert(prevented&&scoped46===true)
+ onkeydown({...alt,repeat:true});assert(scoped46)
+ onkeyup(alt);assert(scoped46)
+ onkeydown({...alt,code:'AltRight'});assert(scoped46)
+ onkeyup({...alt,code:'AltRight'})
+ onkeydown(alt);onkeyup(alt);assert(!scoped46)
+ const fov=cam.fov,p=aim.clone(),pos=cam.position.clone()
+ press46(1);pilotCam();updateScope46()
+ assert(scoped46&&!$('scope46').hidden)
+ assert(Math.abs(Math.tan(fov*Math.PI/360)/Math.tan(cam.fov*Math.PI/360)-2)<1e-8)
+ assert(pos.distanceTo(cam.position)<1e-7&&p.distanceTo(aim)<1e-6)
+ const angle=yaw
+ onmousemove({target:renderer.domElement,movementX:20,movementY:0})
+ assert(Math.abs(yaw-angle+.02)<1e-6)
+ press46(1);pilotCam()
+ assert(!scoped46&&cam.fov===fov)
+ onwheel({target:renderer.domElement,deltaY:-1});assert(scoped46)
+ onwheel({target:renderer.domElement,deltaY:1});assert(!scoped46)
+ press46(1);onmouseup({button:2});assert(!scoped46&&!ads)
+ press46(2);press46(1);key46('1')
+ assert(!scoped46&&!heavy)
+ press46(1);onkeydown(alt);onkeyup(alt);assert(!scoped46)
+ key46('2');press46(1);assert(scoped46);key46('3');press46(1)
+ assert(!scoped46&&sword23)
+ key46('2');press46(1);assert(scoped46);key46('u')
+ assert(!ads&&!scoped46)
+}
+startDrill(0);recoveryHUD46()
+assert(unstuck46.hidden)
+key46('u');assert.equal(player.x,355)
+console.log('Heavy-only 2x view, fixed aim, fine turn, left Alt, wheel, release and weapon reset OK')
