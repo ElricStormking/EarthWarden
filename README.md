@@ -1,6 +1,15 @@
-# EarthWarden · Riverfront V41 Prototype
+# EarthWarden · Riverfront V42 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，機體 900 HP。
+
+## V42 北路山頂與基地屋頂
+
+按 **高台射程** 暫停查看 [北路山頂](docs/north42.png) 或 [基地兵工廠](docs/base42.png)，關閉時恢復原先的暫停狀態。白色空心圈是入口，黃點對應現場的黃色方框。按 **M** 駕駛，沿陣營色箭頭步行上坡或上階梯，原路下來。按 **2** 選重砲，按 **V** 切第一人稱方便向下瞄準。
+
+- **跨線支援**　沿北路找到坡腳，往南登上 36 公尺山脊。從藍方山頂往東南、紅方往西南看中路主橋。
+- **守基地**　從主基地往南到兵工廠。藍方從東側向西上樓，紅方從西側向東上樓。在 20 公尺屋頂往南繞過階梯，再折回朝戰場的一側黃框，可防守三路入口。
+
+兩圖用現有重砲 320 公尺作為遠程射擊基準。亮線另計遮擋與高低差，白線是雙方都能直射的區段。兩方山頂都能打到主橋中央，紅方能看到較長一段橋面。詳見 [設計與驗收](docs/Combat.md)。
 
 ## V41 雙方五人混合編隊
 
@@ -74,7 +83,7 @@ R4 前方的機修廠降至 7 公尺。沿中路往紅方基地推進時，站�
 ## 開發與驗證
 
 - `python build.py` 將 `ui.html`、Three.js、場景、導航、五個音檔、`game.js`、`waves.js` 和 `frontline.js` 打包至 `index.html`。
-- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
+- `node test.cjs` 直接載入上述三份遊戲程式，執行 [V36 回歸測試](tests/regression.cjs)、[三波及轉向測試](tests/waves.cjs)、[主戰場測試](tests/frontline.cjs)、[砲塔與導航測試](tests/towers.cjs) 及 [中路小隊通行測試](tests/midlane.cjs)、[高點實彈測試](tests/roofs.cjs)。自動通關測試固定散布取樣，實際遊玩仍有隨機散布。
 - [戰鬥設計與驗收](docs/Combat.md) 記錄單位、波次與測試數值。[美術設定集 0.10.2](docs/Mech_Art_Bible_v0.10.2.html) 保留機甲尺度、鏡位及造型參考。
 
 ## 歷史版本紀錄

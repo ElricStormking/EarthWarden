@@ -115,7 +115,7 @@ function followRoad(b,dt,direction=1){
 }
 function fieldAim(u){
  if(u===player)return playerCentre()
- const y=u.role?u.y+u.height*.55:u.type==='mech'?5.6:u.type==='bot'?1.5:6
+ const y=u.role?u.y+u.height*.55:u.type==='mech'?5.6+elevation42(u):u.type==='bot'?1.5:6
  return new Vec(u.x,y,u.z)
 }
 function fieldSight(b,target){
@@ -191,7 +191,7 @@ function fieldOrders(b,dt){
  if(b.role==='howitzer'?!spottedForArtillery(b,focus):!fieldSight(b,focus))return
  const aimedAtPlayer=focus===player
  const target=fieldAim(focus)
- if(b.role==='howitzer')target.y=.55
+ if(b.role==='howitzer')target.y=elevation42(focus)+.55
  if(aimedAtPlayer&&!['assault','gunship'].includes(b.role)){
   const flight=b.role==='howitzer'?2.6:b.role==='diver'?diveDuration:muzzle(b).distanceTo(target)/spec.speed
   const eta=time+spec.delay+flight

@@ -203,7 +203,7 @@ function advanceGround(b,goal,speed,dt){
  }
 }
 function playerCentre(){
- return new Vec(player.x+lean*Math.cos(yaw),5.6+jump-duck-drop27(player),player.z-lean*Math.sin(yaw))
+ return new Vec(player.x+lean*Math.cos(yaw),5.6+elevation42(player)+jump-duck-drop27(player),player.z-lean*Math.sin(yaw))
 }
 function muzzle(b){return new Vec(b.x,b.y+b.height*.78,b.z)}
 function trackEnemy(b,dt){
@@ -348,7 +348,7 @@ function blast(b,p,from){
   if(gap<=b.spec.radius&&clear(p,u,1))u.hp-=b.spec.damage
  }
  if(!b.t||dist(p,player)>b.spec.radius||!clear(p,player,1))return
- if(!dive&&jump>3)return
+ if(!dive&&(jump>3||p.y<elevation42(player)-3))return
  if(dive&&Math.abs(p.y-playerCentre().y)>6)return
  damagePlayer(b,p,from,dive)
 }
