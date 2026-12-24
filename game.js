@@ -39,7 +39,7 @@ function canSee(a,b){
  if(onRay(a,b,f))range*=f.group?.26:.45}
  return d<Math.max(18,range)
 }
-function setupLab(active=false){deck43=flight43=null;clearFront();stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
+function setupLab(active=false){touching45.clear();deck43=flight43=null;clearFront();stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
  for(let s of shells){scene.remove(s.line);s.line.geometry.dispose()}shells=[];velocity.set(0,0,0);kick=2;spread=.006;until=0;zoom=phase10=weight10=0;fp=ads=false;lab=true;end='';fast=1;paused=false;keys={};brain={};fire=false
  for(let u of units)if(u!==player&&u!==rival)u.group.visible=u.type!=='bot'
  Object.assign(player,{x:354,z:61,cd:0,exposed:0,hp:900});Object.assign(rival,{x:444,z:61,cd:0,hp:900,exposed:0})
@@ -92,6 +92,7 @@ function roofAt43(x,z,pad=0){
 function roofStep43(x,z){
  if(deck43)return onRoof43(deck43,x,z,-1.5)
  if(!flight43)return false
+ if(flight43.post)return postAir45(x,z)
  const o=roofAt43(x,z,4.5)
  if(!o)return legal(x,z)
  // Once the feet clear the eave, the ground clearance mask is irrelevant.
@@ -100,7 +101,7 @@ function roofStep43(x,z){
  return legal(x,z)
 }
 function roofApproach44(u){
- if(!flight43)return
+ if(!flight43||flight43.post)return
  const o=roofAt43(u.x,u.z,4.5)
  if(!o||jump<o.height||flight43.launchRoof===o)return
  // Ground collision has removed the inward speed. Allow the player to clear
@@ -124,7 +125,87 @@ function roofApproach44(u){
    velocity[k]=dir*distance/remaining
  }
 }
+// High jumps use world-space altitude. Only supported walking uses the
+// perimeter stop. A jump can cross the rim or settle back onto the incline.
+function postAir45(x,z){
+ if(flight43.constrained)return legal(x,z)
+ for(const site of sites45.values())if(jump<site.height&&onRoof43(site,x,z,2.5))return false
+ if(x<=3||x>=797||z<=3||z>=437||broken&&x>=343&&x<=457&&z>=337&&z<=383)return false
+ const h=floor42(x,z)
+ if(h)return jump>=h-1e-6
+ if(legal(x,z))return true
+ if(onRoof43(flight43.post,x,z,4))return true
+ return !blocks.some(b=>b.height>jump&&onRoof43(b,x,z,1.5))
+}
+function settlePost45(){
+ const {x,z}=player,post=flight43.post
+ if(floor42(x,z)){
+  const [s,v]=local42(post,x,z)
+  const inside=clamp(s,0,post.length-3)
+  const across=clamp(v,3,post.breadth-3)
+  if(post.south){
+   player.x=post.edge+across;player.z=post.entry+inside
+  }else{
+   player.x=post.entry+inside*post.dir
+   player.z=post.edge+(inside>=post.run+3?across:across<post.span?Math.min(post.span-3,across):Math.max(post.span+3,across))
+   if(across>=post.span)player.x=post.entry+Math.max(3,inside)*post.dir
+  }
+ }else if(!legal(x,z)){
+  // A narrow clearance band can still lie between the lip and the path.
+  // Prefer a nearby free cell instead of returning to the launch point.
+  const p=clearLanding45(x,z,8)||flight43.safe
+  player.x=p.x;player.z=p.z
+  if(p.deck){land43(p.deck);return}
+ }
+ land43(null)
+}
+function clearLanding45(x,z,radius){
+ let best=null,d=Infinity
+ for(let a=Math.round(x)-radius;a<=Math.round(x)+radius;a++)
+  for(let b=Math.round(z)-radius;b<=Math.round(z)+radius;b++){
+   const gap=(a-x)**2+(b-z)**2
+   if(gap<d&&legal(a,b)){best={x:a,z:b};d=gap}
+  }
+ return best
+}
+function slide45(f,dt){
+ const dx=f.slide.x-player.x,dz=f.slide.z-player.z,d=Math.hypot(dx,dz)
+ const t=Math.min(1,dt*clamp(-vy,12,30)/Math.max(d,.001))
+ player.x+=dx*t;player.z+=dz*t
+ if(t>=1){
+  f.safe=f.slide
+  f.slide=null
+  f.constrained=true
+  if(jump<=.05)land43(null)
+ }
+}
+function descend45(dt){
+ const f=flight43,{x,z}=player
+ if(f.slide){slide45(f,dt);return}
+ const h=floor42(x,z),roof=roofAt43(x,z)
+ if(legal(x,z))f.safe={x,z}
+ const previous=jump
+ jump+=vy*dt-(32/3)*dt*dt;vy-=(64/3)*dt
+ if(vy>0)return
+ if(h&&jump<=h){settlePost45();return}
+ if(roof&&jump<=roof.height){land43(roof);return}
+ if(!h&&!roof&&!legal(x,z)&&(jump<=0||!postAir45(x,z))){
+  // Slide off a rock or the clearance band instead of snapping back uphill.
+  f.slide=clearLanding45(x,z,30)||f.safe
+  jump=jump<=0?.04:previous
+  slide45(f,dt)
+  return
+ }
+ if(jump<=0)settlePost45()
+}
 function beginLeap43(){
+ const height=floor42(player.x,player.z)
+ if(height){
+  const post=posts42.find(o=>onRoof43(o,player.x,player.z))
+  flight43={post,origin:height,safe:{x:player.x,z:player.z}}
+  jump=height;vy=16
+  return
+ }
  const origin=deck43?.height||0
  flight43={launchRoof:deck43,lift:false,wantLift:!!keys.shift,safe:{x:player.x,z:player.z,deck:deck43}}
  deck43=null
@@ -145,6 +226,7 @@ function land43(o){
  velocity.clampLength(0,o?5:!empty35&&!raised35&&keys.shift&&keys.w?28:8)
 }
 function settle43(){
+ if(flight43.post){settlePost45();return}
  const o=roofAt43(player.x,player.z)
  if(o&&jump>=o.height){land43(o);return}
  if(!legal(player.x,player.z)){
@@ -154,6 +236,7 @@ function settle43(){
  }else land43(null)
 }
 function leap43(dt){
+ if(flight43.post){descend45(dt);return}
  const f=flight43,{x,z}=player
  const above=roofAt43(x,z)
  if(above&&jump>=above.height)f.safe={x,z,deck:above}
@@ -191,6 +274,7 @@ function leap43(dt){
 }
 function roofHint43(){
  if(deck43)return deck43.id+' 屋頂 '+deck43.height+' m · 走到屋緣按空白跳離　'
+ if(flight43?.post)return (vy<0?'下降 ':'跳躍 ')+'高度 '+jump.toFixed(1)+' m　'
  if(flight43)return (flight43.lift?'推進跳躍 ':'跳躍 ')+jump.toFixed(1)+' m　'
  if(lab&&!lane14)return ''
  const o=roofAt43(player.x,player.z,15)
@@ -306,6 +390,7 @@ function floor42(x,z){
  return 0
 }
 function elevation42(u){
+ if(u===player&&flight43)return 0
  if(u===player&&deck43)return deck43.height
  return u?.type==='mech'?floor42(u.x,u.z):0
 }
@@ -323,13 +408,14 @@ function walk42(u,x,z){
  return false
 }
 function postHint42(){
+ if(flight43)return ''
  for(const o of posts42){
   const [s,v]=local42(o,player.x,player.z),d=Math.hypot(s,v-o.span/2)
   const label=o.south?'北路制高點':'後防兵工廠'
   if(s>0&&s<=o.length&&v>=0&&v<=o.breadth){
    const h=elevation42(player)
    const hint=h<o.height?'':o.south?' · 主橋在'+(o.team?'西南':'東南'):v<o.span?' · 往南繞至側翼':' · 往'+(o.team?'西':'東')+'側黃框'
-   return label+(o.south?(h===o.height?' 山頂 ':' 上坡 '):(h===o.height?' 屋頂 ':' 階梯 '))+h.toFixed(1)+' m'+hint+'　'
+   return label+(o.south?(h===o.height?' 山頂 ':' 上坡 '):(h===o.height?' 屋頂 ':' 階梯 '))+h.toFixed(1)+' m'+hint+(h===o.height?' · 朝外＋空白跳下':'')+'　'
   }
   if(d<35)return label+' 入口 '+Math.round(d)+' m · 朝'+(o.south?'南':o.dir>0?'東':'西')+(o.south?'上山　':'登樓　')
  }
@@ -554,14 +640,51 @@ function trooper(u,dt){
  }
 }
 
+// Resolve one impact per approach. Distances for structures use the map's
+// rectangular footprint plus the walk grid's hull clearance, not a centre ray.
+const sites45=new Map(V.objects.filter(o=>o.model==='指揮機庫'||o.model==='防禦砲塔').map(o=>[o.id,o]))
+const touching45=new Set()
+function contact45(x,z,landed,ram){
+ if(lab&&!drill||player.hp<=0){touching45.clear();return}
+ const high=jump+elevation42(player)
+ const dx=x*Math.cos(yaw)+z*Math.sin(yaw),dz=-x*Math.sin(yaw)+z*Math.cos(yaw)
+ for(const b of units){
+  if(b.t===player.t||b.hp<=0||b.air||b.toss||drill&&!b.role)continue
+  const site=sites45.get(b.site)
+  const foot=b.type==='bot'||b.role==='assault'||b.role==='rocket'
+  const bx=b.x-player.x,bz=b.z-player.z
+  const gap=site?Math.hypot(Math.max(0,Math.abs(bx)-site.width/2),Math.max(0,Math.abs(bz)-site.depth/2)):
+   Math.hypot(bx,bz)-b.r
+  const reach=site?3.95:foot?1.9:b.type==='mech'?3:2.8
+  if(high>1||gap>reach+1){
+   touching45.delete(b)
+   continue
+  }
+  if(high>0||vy||gap>reach||touching45.has(b))continue
+  if(ram&&!site){touching45.add(b);continue}
+  if(!landed&&(bx*dx+bz*dz<=0||mobility26(player)===0))continue
+  if(!clear(player,b,1.2))continue
+  touching45.add(b)
+  const loss=Math.min(b.hp,foot?36:24)
+  b.hp-=loss
+  const fraction=site?3/Math.max(3,Math.hypot(bx,bz)):.6
+  const p=new Vec(player.x+bx*fraction,foot?1.5:4,player.z+bz*fraction)
+  pop14(p,loss);flashAt(p,foot?.7:1.1,0xffbc6c)
+  result=(foot?'踩踏':'碰撞')+' −'+loss
+  until=time+.8
+ }
+ for(const b of touching45)if(b.hp<=0||!units.includes(b))touching45.delete(b)
+}
 function tick(dt){
 if(end)return;time+=dt;if(!lab&&time>=next&&units.length<240){wave();next=time+(front.enabled?fieldInterval:seq%18?1.15:10)}
 for(let f of fx)if((f.age-=dt)<=0){scene.remove(f.l);f.l.geometry.dispose()}fx=fx.filter(f=>f.age>0)
 for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
 if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*dt/(Math.hypot(x,z)||1)
+const wasAir=jump>0||vy!==0,wasRam=!!burst?.ram,right45=x,back45=z
 if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?20:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(walk42(u,u.x+x*s,u.z))u.x+=x*s;if(walk42(u,u.x,u.z+z*s))u.z+=z*s
 let theta=Math.atan2(aim.x-u.x,aim.z-u.z);u.group.rotation.y=theta
-cancelShot()}}
+cancelShot()}
+contact45(right45,back45,wasAir&&!jump&&!vy,wasRam)}
 else if(u===rival){if(!lab){if(!(time<u.stun))think(u,dt)}else u.group.rotation.y=-Math.PI/2}
 else if(u.type==='bot')trooper(u,dt)
 else if(u.type==='tower'&&u.t){
@@ -584,7 +707,7 @@ u.group.position.set(u.x,elevation42(u)+(u===player?jump:0),u.z);if(u.legs)pose2
 if(lab26)shoot27();if(duel)counterFire();fly(dt)
 if(drill){tickDrill(dt);return}
 if(!lab&&front.enabled)tickEnemies(front,dt)
-for(let u of units)if(u.hp<=0){death19(u);if(u===player||u===rival){if(u===rival)brain={};else{deck43=flight43=null;resetMoves();velocity.set(0,0,0)};u.x=lab23&&u===rival?Math.min(444,player.x+(armed24?11:9)):lane14?lane14.x+(u.t?85:0):lab?(u.t?444:354):(u.t?713:87);u.z=lane14?lane14.z:lab?61:220;restore26(u);u.hp=u.max;u.cd=3;if(u===player){reset17(3);front.safeUntil=time+5}}else{if(u.type==='hq')end=u.t?'藍方勝利':'紅方勝利';scene.remove(u.group)}}units=units.filter(u=>u.hp>0)}
+for(let u of units)if(u.hp<=0){death19(u);if(u===player||u===rival){if(u===rival)brain={};else{touching45.clear();deck43=flight43=null;resetMoves();velocity.set(0,0,0)};u.x=lab23&&u===rival?Math.min(444,player.x+(armed24?11:9)):lane14?lane14.x+(u.t?85:0):lab?(u.t?444:354):(u.t?713:87);u.z=lane14?lane14.z:lab?61:220;restore26(u);u.hp=u.max;u.cd=3;if(u===player){reset17(3);front.safeUntil=time+5}}else{if(u.type==='hq')end=u.t?'藍方勝利':'紅方勝利';scene.remove(u.group)}}units=units.filter(u=>u.hp>0)}
 function pulse(t,peak,end){
  if(t<=0||t>=end)return 0
  let u=t<peak?t/peak:(end-t)/(end-peak)
@@ -719,7 +842,7 @@ function action(k){
  if(view!==2||paused||end)return
  if(k==='shift'&&flight43&&vy>0)flight43.wantLift=true
  if(k===' '&&!burst&&!jump&&!vy&&time>=recover&&!keys.c){
-  if((!lab||lane14)&&!floor42(player.x,player.z))beginLeap43()
+  if(!lab||lane14)beginLeap43()
   else vy=16
   return
  }
@@ -742,6 +865,7 @@ function maneuver(dt,target){
  jump+=vy*dt-(32/3)*dt*dt;vy-=(64/3)*dt
  if(jump<=1e-7&&vy<0){jump=vy=0;recover=time+.14;velocity.clampLength(0,!empty35&&!raised35&&keys.shift&&keys.w?28:8)}
  }
+ if(flight43?.slide){velocity.set(0,0,0);return}
  let damp=1-Math.exp(-14*dt)
  duck+=((keys.c&&mobility26(player)===1&&!jump&&!burst?2.2:0)-duck)*damp
  let side=burst||jump?0:1.65*(Number(!!keys.e)-Number(!!keys.q))
@@ -1569,7 +1693,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   44',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   45',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':'重砲射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
