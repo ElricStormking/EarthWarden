@@ -119,7 +119,7 @@ function fieldAim(u){
  return new Vec(u.x,y,u.z)
 }
 function fieldSight(b,target){
- if(b.t===target.t||target.hp<=0)return false
+ if(b.t===target.t||target.hp<=0||screened55(b,target))return false
  if(target===player&&time<front.safeUntil)return false
  if(target.type==='mech'&&!b.air&&foliage.some(f=>f.group&&bushBlocks20(b,target,f)))return false
  const o=muzzle(b),axis=fieldAim(target).sub(o),d=axis.length()
@@ -172,7 +172,7 @@ function fieldOrders(b,dt){
   if(b.air&&b.focus&&before!==b.focus)b.approachYaw=b.focus===player?yaw:b.t?0:Math.PI
   if(b.role==='assault'&&before===player&&!b.focus&&d<45)b.coverUntil=time+.9
   b.group.visible=debug||view!==2||d<sensor28(player)
-  b.spotted=debug||b.group.visible&&clear(player,b,b.air?b.y:2)&&
+  b.spotted=debug||b.group.visible&&!screened55(player,b)&&clear(player,b,b.air?b.y:2)&&
    (b.air||!foliage.some(f=>f.group&&bushBlocks20(player,b,f)))
  }
  if(b.focus?.hp<=0)b.focus=null

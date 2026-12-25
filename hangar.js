@@ -31,7 +31,7 @@ if(typeof location!=='undefined'&&$('hangar51').showModal){
   for(const b of cards.children)b.setAttribute('aria-pressed',String(b.dataset.frame===id))
   const change=!first&&picked!==model51
   start.textContent=(change?'換機重開':first?'出擊':'繼續駕駛')+'　'+frames51[id].name+'　→'
-  $('deployHint51').textContent=change?'換機會重開本局，重置雙方兵力與基地。':'1 副武器　 2 主武器　 3 近戰　／　H 開啟機庫'
+  $('deployHint51').textContent=change?'換機會重開本局，重置雙方兵力與基地。':'1 副武器　 2 主武器　 3 近戰　 4 輕型施放煙霧彈　／　H 開啟機庫'
  }
  function open(){
   if(replay19||end||panel.open||$('atlas42').open)return
@@ -46,7 +46,7 @@ if(typeof location!=='undefined'&&$('hangar51').showModal){
     card.className='mech51';card.dataset.frame=id
     card.style.setProperty('--tone', '#'+s.paint.toString(16).padStart(6,'0'))
     const stats=[['機體 HP',s.hp],['盾牌',s.shield],['主武器',s.range+' m'],['偵測',s.scan+' m'],['步速',s.walk+' m/s']]
-    card.innerHTML='<div class="portrait51"><span class="role51">'+s.role+'</span><img alt="" src="'+portraits[id]+'"></div><div class="body51"><strong>'+s.name+'</strong><span>'+s.text+'</span><span class="gear51">1 '+s.secondary+'　2 '+s.primary+'<br>3 '+s.melee+'</span>'+stats.map(([k,v])=>'<div class="stat51">'+k+'<em>'+v+'</em></div>').join('')+'</div>'
+    card.innerHTML='<div class="portrait51"><span class="role51">'+s.role+'</span><img alt="" src="'+portraits[id]+'"></div><div class="body51"><strong>'+s.name+'</strong><span>'+s.text+'</span><span class="gear51">1 '+s.secondary+'　2 '+s.primary+'<br>3 '+s.melee+(id==='scout'?'　4 煙霧彈':'')+'</span>'+stats.map(([k,v])=>'<div class="stat51">'+k+'<em>'+v+'</em></div>').join('')+'</div>'
     card.onclick=()=>select(id)
     cards.append(card)
    }

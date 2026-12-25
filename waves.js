@@ -227,6 +227,9 @@ function trackEnemy(b,dt){
   }
   return
  }
+ // Break sighted locks before launch. Rounds and committed dives keep flying.
+ if(b.lock&&cloud55&&(b.field&&b.role==='howitzer'
+    ?!spottedForArtillery(b,b.focus):screened55(b,b.lock.target)))b.lock=null
  if(b.lock){
   if(time>=b.lock.due){
    const {target,aimedAtPlayer}=b.lock
@@ -240,7 +243,7 @@ function trackEnemy(b,dt){
  if(b.field){fieldOrders(b,dt);return}
  const target=playerCentre()
  const deltaAim=target.clone().sub(muzzle(b))
- const sight=cast(muzzle(b),deltaAim.clone().normalize(),deltaAim.length()+2,false,b).target===player
+ const sight=!screened55(b,player)&&cast(muzzle(b),deltaAim.clone().normalize(),deltaAim.length()+2,false,b).target===player
  let ready=sight
  switch(b.role){
   case 'assault':{
@@ -292,7 +295,7 @@ function trackEnemy(b,dt){
    break
   }
  }
- if(!ready||time<b.nextFire)return
+ if(!ready||time<b.nextFire||screened55(b,player))return
  if(drill.wave===2&&time-drill.start>=mixedStart){
   // Keep the next artillery impact out of the first mixed volley.
   if(b.role==='howitzer'&&time-drill.start<mixedStart+5.3)return
@@ -414,9 +417,10 @@ function drawEnemies(mode){
   const dir=angle16(b.x-player.x,b.z-player.z)
   const side=Math.abs(dir)<.7?'前方':Math.abs(dir)>2.4?'後方':dir<0?'左側':'右側'
   const p=new Vec(b.x,b.y+b.height+1,b.z).project(cam)
-  const visible=(!b.field||b.spotted&&view===2)&&Math.abs(p.x)<.94&&Math.abs(p.y)<.86&&Math.abs(p.z)<1
+  const obscured=b.t&&screened55(player,b)
+  const visible=!obscured&&(!b.field||b.spotted&&view===2)&&Math.abs(p.x)<.94&&Math.abs(p.y)<.86&&Math.abs(p.z)<1
   const danger=b.t&&(b.lock||b.dive)
-  if(b.t&&!visible&&(!b.field||b.spotted))outside.push({side,d:Math.round(dist(player,b)),name:b.spec.name})
+  if(b.t&&!obscured&&!visible&&(!b.field||b.spotted))outside.push({side,d:Math.round(dist(player,b)),name:b.spec.name})
   b.tag.hidden=!visible||!!end
   if(visible&&!end){
    const x=(1+p.x)*innerWidth/2

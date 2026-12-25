@@ -128,7 +128,88 @@ function bushBlocks20(a,b,f){
  }
  return false
 }
+// Scout smoke screens affect optical targeting only. They are never solid.
+const screen55={radius:16,height:16,duration:8,reload:24}
+let cloud55=null,ready55=0,puffs55=null
+function resetSmoke55(){
+ cloud55=null;ready55=0
+ if(puffs55)puffs55.visible=false
+}
+function smokeY55(u){
+ return u.type==='tower'?22.5:u.type==='bot'?1.6:sightY42(u,6)
+}
+// Intersect the sight segment with the vertical interval before checking
+// horizontal distance. A high sight line can pass over a screen below.
+function screened55(a,b){
+ const c=cloud55
+ if(!c||time>=c.until)return false
+ const y=smokeY55(a)-c.y,dy=smokeY55(b)-c.y-y
+ let lo=0,hi=1
+ if(Math.abs(dy)<1e-6){
+  if(y<0||y>screen55.height)return false
+ }else{
+  const t0=-y/dy,t1=(screen55.height-y)/dy
+  lo=Math.max(0,Math.min(t0,t1));hi=Math.min(1,Math.max(t0,t1))
+  if(lo>hi)return false
+ }
+ const x=a.x-c.x,z=a.z-c.z,dx=b.x-a.x,dz=b.z-a.z
+ const t=clamp(-(x*dx+z*dz)/(dx*dx+dz*dz||1),lo,hi)
+ return (x+dx*t)**2+(z+dz*t)**2<=screen55.radius**2
+}
+function deploy55(){
+ if(model51!=='scout'||view!==2||paused||end||replay19||player.hp<=0||time<ready55)return
+ if(jump||vy||flight43){result='煙霧彈 · 落地後施放';until=time+1;return}
+ cloud55={x:player.x,z:player.z,y:elevation42(player),start:time,until:time+screen55.duration}
+ ready55=time+screen55.reload
+ result='已施放煙霧彈';until=time+1
+ for(const b of units)if(b.field)b.scan=time
+ reportAt51=0
+}
+function smokeMesh55(){
+ // Soft, mottled billboard texture shared by all billows, generated once.
+ const n=96,pixels=new Uint8Array(n*n*4)
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const x=i*2/n-1,y=j*2/n-1,r=Math.hypot(x,y)
+  const w=Math.sin(x*9+Math.sin(y*6))*Math.sin(y*8-x*3)+.35*Math.cos(x*22+y*17)
+  const v=clamp(189+24*w-21*y,120,245)
+  pixels.set([v,v+6,v+9,255*clamp((1-r+.065*w)*1.85,0,1)**1.6],4*(j*n+i))
+ }
+ const map=new T.DataTexture(pixels,n,n)
+ map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+ const group=new T.Group()
+ for(let i=0;i<38;i++){
+  const material=new T.SpriteMaterial({map,color:i%3===0?0x8596a5:0xbac8ce,transparent:true,depthWrite:false})
+  group.add(new T.Sprite(material))
+ }
+ scene.add(group)
+ return group
+}
+function drawSmoke55(){
+ const tag=$('smoke55')
+ tag.hidden=model51!=='scout'||view!==2||!!end
+ if(model51!=='scout')return
+ const c=cloud55,cd=Math.max(0,Math.ceil(ready55-time))
+ const live=c&&time<c.until
+ tag.textContent='4　煙霧彈　'+(live?'煙幕 '+Math.ceil(c.until-time)+' 秒 · ':'')+(cd?'冷卻 '+cd+' 秒':flight43||jump||vy?'落地施放':'就緒')
+ tag.style.color=live?'#ffce78':cd?'#afbac4':'#96f1dc'
+ if(!live){if(puffs55)puffs55.visible=false;return}
+ const group=puffs55??=smokeMesh55(),age=time-c.start
+ const swell=.76+.24*Math.min(1,age*2.5)
+ group.visible=true;group.position.set(c.x,c.y,c.z)
+ group.children.forEach((p,i)=>{
+  const angle=i*2.4+.06*age,r=Math.sqrt((i+.5)/38)*10*swell
+  const h=5.9+3.1*Math.sin(i*7.3+age*.51)
+  p.position.set(r*Math.sin(angle),h*swell,r*Math.cos(angle))
+  p.scale.setScalar((16+2.3*Math.cos(i*3+age*.55))*swell)
+  p.material.rotation=angle+.12*age
+  // Thin the closest billows so the pilot can still make out their feet.
+  const d=Math.hypot(cam.position.x-c.x-p.position.x,cam.position.y-c.y-p.position.y,cam.position.z-c.z-p.position.z)
+  p.material.opacity=.77*clamp((d-2)/12,.1,1)*Math.min(1,(c.until-time)*3)
+ })
+}
+
 function canSee(a,b){
+ if(screened55(a,b))return false
  let d=dist(a,b);if(d>sensor28(a)||!clear(a,b,a===player||b===player?8+elevation42(player)+jump-duck:8))return false
  if(a.type==='bot'&&b.type==='mech'&&foliage.some(f=>f.group&&bushBlocks20(a,b,f)))return false
  let range=sensor28(a)
@@ -137,7 +218,7 @@ function canSee(a,b){
  if(onRay(a,b,f))range*=f.group?.26:.45}
  return d<Math.max(18,range)
 }
-function setupLab(active=false){touching45.clear();deck43=flight43=null;clearFront();stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
+function setupLab(active=false){resetSmoke55();touching45.clear();deck43=flight43=null;clearFront();stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
  for(let s of shells){scene.remove(s.line);s.line.geometry.dispose()}shells=[];velocity.set(0,0,0);kick=2;spread=.006;until=0;zoom=phase10=weight10=0;fp=ads=false;lab=true;end='';fast=1;paused=false;keys={};brain={};fire=false
  for(let u of units)if(u!==player&&u!==rival)u.group.visible=u.type!=='bot'
  Object.assign(player,{x:354,z:61,cd:0,exposed:0,hp:player.max});Object.assign(rival,{x:444,z:61,cd:0,hp:900,exposed:0})
@@ -955,7 +1036,7 @@ function enemyShot21(u,t,angle){
  B.peek={x:u.x,z:u.z};B.hideUntil=time+Math.min(1.6,u.cd*.65);B.next=0
 }
 function cannon(u,angle,big=true){
- let target=units.filter(b=>b.hp>0&&b.t!==u.t&&(!lab||b===rival)&&(b.type!=='mech'||canSee(u,b))&&Math.abs(delta(Math.atan2(b.x-u.x,b.z-u.z),angle))<.06).sort((a,b)=>dist(a,u)-dist(b,u))[0]
+ let target=units.filter(b=>b.hp>0&&b.t!==u.t&&(!lab||b===rival)&&!screened55(u,b)&&(b.type!=='mech'||canSee(u,b))&&Math.abs(delta(Math.atan2(b.x-u.x,b.z-u.z),angle))<.06).sort((a,b)=>dist(a,u)-dist(b,u))[0]
  let y=target?.route?1.6:6+elevation42(target)+(target===player?jump-duck:0)-(target?drop27(target):0),height27=6+elevation42(u)-drop27(u)
  launch(u,new Vec(u.x,height27,u.z),new Vec(Math.sin(angle),(y-height27)/Math.max(1,target?dist(u,target):100),Math.cos(angle)).normalize(),u===player?heavy:big)
 }
@@ -1079,7 +1160,7 @@ function trooper(u,dt){
  let d=Math.hypot(b.x-u.x,b.z-u.z)
  if(b.route&&d<5)near.push(b)
  if(b.squad===u.squad&&b.route===a&&b.tag<lead.tag)lead=b
- if(b.t===u.t||b.air&&b.y>22||d-b.r>50||d>=best||b.type==='mech'&&!canSee(u,b)||!clear(u,b,1.6))continue
+ if(b.t===u.t||b.air&&b.y>22||d-b.r>50||d>=best||screened55(u,b)||b.type==='mech'&&!canSee(u,b)||!clear(u,b,1.6))continue
  if(friendly(u,b)){blocked=true;continue}
  best=d;target=b
  }
@@ -1144,7 +1225,13 @@ function contact45(x,z,landed,ram){
  for(const b of touching45)if(b.hp<=0||!units.includes(b))touching45.delete(b)
 }
 function tick(dt){
-if(end)return;time+=dt;if(!lab&&time>=next&&units.length<240){wave();next=time+(front.enabled?fieldInterval:seq%18?1.15:10)}
+if(end)return
+time+=dt
+if(cloud55&&time>=cloud55.until){
+ cloud55=null;reportAt51=0
+ for(const b of units)if(b.field)b.scan=time
+}
+if(!lab&&time>=next&&units.length<240){wave();next=time+(front.enabled?fieldInterval:seq%18?1.15:10)}
 for(let f of fx)if((f.age-=dt)<=0){scene.remove(f.l);f.l.geometry.dispose()}fx=fx.filter(f=>f.age>0)
 for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
 if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*pace53*dt/(Math.hypot(x,z)||1)
@@ -1169,7 +1256,7 @@ else if(u.type==='tower'&&u.t){
  if(target&&u.cd<=0){hit(u,target,16);u.cd=3}
 }
 else{let best=range21(u),target=null
-for(let b of units){if(b.t===u.t||b.hp<=0)continue;let dist=Math.hypot(b.x-u.x,b.z-u.z)-b.r;if(dist<best&&(b.type!=="mech"||canSee(u,b))&&clear(u,b,u.route?1.6:8)){target=b;best=dist}}
+for(let b of units){if(b.t===u.t||b.hp<=0)continue;let dist=Math.hypot(b.x-u.x,b.z-u.z)-b.r;if(dist<best&&!screened55(u,b)&&(b.type!=="mech"||canSee(u,b))&&clear(u,b,u.route?1.6:8)){target=b;best=dist}}
 if(target){if(u.cd<=0){hit(u,target,u.route?9:16);u.cd=u.route?1.3:1}}
 }
 if(u.legs&&!(u===player&&view===2)){u.walk=(u.walk||0)+Math.hypot(ox-u.x,oz-u.z);u.legs.forEach((q,i)=>q.rotation.x=Math.sin(u.walk*1.3+i*Math.PI)*.28);u.gun.position.z=2.7-Math.max(0,u.cd-3.6)}
@@ -1359,7 +1446,7 @@ function cast(o,d,max,ignoreHidden,source=player,staticOnly=false){
  box.min.set(x-w/2,bottom,z-l/2);box.max.set(x+w/2,h,z+l/2)
  if(r.intersectBox(box,q)&&o.distanceTo(q)<max){max=o.distanceTo(q);target=b}}
  for(let b of blocks)check(b.x,b.z,b.width,b.height,b.depth,null,b.bottom)
- for(let b of units)if(b.t!==source.t&&(staticOnly?b.site:b.hp>0)&&(!ignoreHidden||b.group.visible)&&(staticOnly||!lab||(drill?b===player||b.role:b.type==='mech'))){
+ for(let b of units)if(b.t!==source.t&&(staticOnly?b.site:b.hp>0)&&(!ignoreHidden||b.group.visible&&!screened55(source,b))&&(staticOnly||!lab||(drill?b===player||b.role:b.type==='mech'))){
  if(b.role){
  box.min.set(b.x-b.r,b.y,b.z-b.r);box.max.set(b.x+b.r,b.y+b.height,b.z+b.r)
  if(r.intersectBox(box,q)&&o.distanceTo(q)<max){max=o.distanceTo(q);target=b}
@@ -1663,6 +1750,7 @@ onkeydown=e=>{
  if(replay19){e.preventDefault();if(e.key===' ')stop19();return}
  const k=e.key.toLowerCase()
  if(win19){if(k==='r')location.reload();return}
+ if(e.code==='Digit4'||k==='4'){if(!e.repeat)deploy55();return}
  if(!e.repeat)keys[k]=true
  if(k===' '&&view===2)e.preventDefault()
  if(e.repeat)return
@@ -1769,7 +1857,7 @@ for(let a of batches.values())if(a.length>2){
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
 $('stats').textContent='時間 '+Math.floor(time)+'s　基地 '+units.filter(u=>u.type==='hq').map(u=>u.hp).join(' / ')+'　機甲 '+player.hp+'　'+label17()+'　小兵命中 北 / 中 / 南 '+shots.join(' / ')+'　藍方普通步兵近 1.3 秒開火人數 '+[0,1,2].map(l=>units.filter(u=>!u.t&&u.lane===l&&time-u.lastShot<1.3).length).join(' / ')+'　改道 '+rerouted+'　'+end
-$('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();renderer.render(scene,cam);display14();if(drill||!lab&&front.enabled)drawEnemies(drill||front);requestAnimationFrame(loop)}
+$('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();drawSmoke55();renderer.render(scene,cam);display14();if(drill||!lab&&front.enabled)drawEnemies(drill||front);requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
 
 function compare10(name){
@@ -1904,6 +1992,7 @@ function draw16(){
 }
 
 const capacity51=model51==='scout'?24:15,gap17=model51==='scout' ? .095 : .15,reload17=2
+if(capacity51>15)$('mag17').style.fontSize='clamp(7px, .75vw, 9px)'
 let ammo17=capacity51,lightAt17=0,heavyAt17=0
 function reset17(delay=0){expose35=0;dur35=frame51.shield;energy35=100;empty35=raised35=false;rest35=0;clear23();next23=time+delay;
  ammo17=capacity51;lightAt17=heavyAt17=time+delay;fire=tap=false;sync17()
@@ -2001,6 +2090,7 @@ function render19(dt){
 }
 
 function towerSight22(a,b){
+ if(screened55(a,b))return false
  if(b.type==="mech"&&foliage.some(f=>f.group&&bushBlocks20(a,b,f)))return false
  const dx=b.x-a.x||.00001,dz=b.z-a.z||.00001,y=b===player?6+elevation42(player)+jump-duck-drop27(player):b.route?1.6:6+elevation42(b)
  for(const o of blocks){
@@ -2440,7 +2530,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   54',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   55',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':frame51.primary+'射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
