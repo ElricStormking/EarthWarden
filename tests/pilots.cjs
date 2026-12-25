@@ -21,7 +21,7 @@ const lineup=pilots57.map(u=>u.frame)
 for(const u of pilots57)u.hp=0
 tick(.05)
 assert.deepEqual(pilots57.map(u=>u.frame),lineup)
-assert(pilots57.every(u=>u.hp===u.frame.hp&&u.i===8&&u.cd===3))
+assert(pilots57.every(u=>u.hp===u.frame.hp&&u.i===(u.t?8:0)&&u.cd===3))
 // Isolate one chassis at a time so an opponent cannot stop its advance.
 for(const when of [-1,0,25]){
  broken=false;bridge.visible=true

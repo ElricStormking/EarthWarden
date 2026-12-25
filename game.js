@@ -1296,7 +1296,8 @@ if(!flight43?.slide){move50(u.x+x*s,u.z,false);move50(u.x,u.z+z*s,false)}
 let theta=Math.atan2(aim.x-u.x,aim.z-u.z);u.group.rotation.y=theta
 cancelShot()}
 if(!wasAir&&!wasRam)for(const m of mechs57)if(m.t)press49(player,m,ox,oz)
-contact45(right45,back45,wasAir&&!jump&&!vy,wasRam)}
+contact45(right45,back45,wasAir&&!jump&&!vy,wasRam)
+if(player.hp>0)assign58()}
 else if(u.pilotLane!=null){
  pilot57(u,dt)
  for(const m of mechs57)if(m.t!==u.t)press49(u,m,ox,oz)
@@ -1937,7 +1938,7 @@ for(let a of batches.values())if(a.length>2){
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
 let prev=0;function loop(t){let real=Math.min(.1,(t-prev)/1000);if(replay19){prev=t;render19(real);requestAnimationFrame(loop);return}advance19(paused?0:real,scene);frameCamera();let dt=Math.min(.15,(t-prev)/1000)*fast;prev=t;if(!paused)while(dt>0&&!replay19){tick(Math.min(dt,.1));dt-=.1}
 $('stats').textContent='時間 '+Math.floor(time)+'s　基地 '+units.filter(u=>u.type==='hq').map(u=>u.hp).join(' / ')+'　機甲 '+player.hp+'　'+label17()+'　小兵命中 北 / 中 / 南 '+shots.join(' / ')+'　藍方普通步兵近 1.3 秒開火人數 '+[0,1,2].map(l=>units.filter(u=>!u.t&&u.lane===l&&time-u.lastShot<1.3).length).join(' / ')+'　改道 '+rerouted+'　'+end
-$('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();exhaust30();drawSmoke55();renderer.render(scene,cam);display14();if(drill||!lab&&front.enabled)drawEnemies(drill||front);requestAnimationFrame(loop)}
+$('alert').textContent=broken?'橋面單位移除，後續走中路':'北路模式於下一批生效';updateIntel14();warningHUD();feedback();laneHud58();exhaust30();drawSmoke55();renderer.render(scene,cam);display14();if(drill||!lab&&front.enabled)drawEnemies(drill||front);requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
 
 function compare10(name){
@@ -2632,7 +2633,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   57',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   58',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':frame51.primary+'射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')

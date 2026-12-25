@@ -20,3 +20,11 @@ const random57=Object.create(Math)
 let draw57=0
 random57.random=()=>((draw57++%5)+.5)/5
 new Function('require','location','Math',source+'\n'+read('tests/pilots.cjs'))(require,{search:'?frame=scout'},random57)
+
+for(const [frame,movement,choice] of [
+ ['standard','a',0],['standard','d',2],['standard','w',1],['scout','tap',1],['tank','',1],
+ ['tank','wa',0],['tank','wd',2],['sniper','wa',0],['mortar','wd',2],['scout','wd',2]
+]){
+ new Function('require','location','movement','choice',source+'\n'+read('tests/lanes.cjs'))(require,{search:'?frame='+frame},movement,choice)
+}
+console.log('Opening assignments, five frames, regrouping, return, respawns and bridge detour OK')

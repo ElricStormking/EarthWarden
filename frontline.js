@@ -221,20 +221,59 @@ function drawRoster41(){
   return [...tally].map(([role,n])=>name(role)+(n>1?'×'+n:'')).join(' · ')||'—'
  }
  const pilot=(lane,team)=>{
-  const m=team===0&&lane===1?player:pilots57.find(u=>u.t===team&&u.pilotLane===lane)
+  const waiting=!team&&opening58.lane===null
+  const m=!team&&lane===(opening58.lane??1)?player:pilots57.find(u=>u.t===team&&u.pilotLane===lane)
   if(!m||!pilots57.length)return ''
   const hp=!team||m.group.visible?' · '+Math.ceil(m.hp)+' HP':''
-  return '<b>'+(m===player?'你 · ':'')+m.frame.name+hp+'</b><br>'
+  return '<b>'+(m===player?(waiting?'你 · 暫定中路 · ':'你 · '):waiting?'待命 · ':'')+m.frame.name+hp+'</b><br>'
  }
  const html=rows.map(([blue,red],i)=>'<tr><th>'+['北','中','南'][i]+'</th><td>'+pilot(i,0)+list(blue)+'</td><td>'+pilot(i,1)+list(red)+'</td></tr>').join('')
  const body=$('rosterBody41')
  if(body.innerHTML!==html)body.innerHTML=html
 }
 
+// Only the opening assigns lanes. These are the three exits at the blue HQ,
+// not tracking regions for the rest of the battle.
+const opening58={lane:null,deadline:5,exit:12,names:['北','中','南']}
+function assign58(){
+ if(!pilots57.length||lab||opening58.lane!==null)return
+ const side=player.z-home46.z,advance=player.x-home46.x
+ const turned=Math.abs(side)>=opening58.exit-1e-6&&Math.abs(side)*2>=advance
+ if(!turned&&time+1e-6<opening58.deadline)return
+ const lane=turned?(side<0?0:2):1
+ opening58.lane=lane
+ // The AI staged beside the chosen exit walks to the unclaimed middle.
+ // The other one keeps its lane. Neither chassis is rerolled or teleported.
+ const mate=pilots57.find(m=>!m.t&&m.pilotLane===lane)
+ if(!mate)return
+ // Keep the spawn pad clear even when the player immediately returns home.
+ // The strip halfway to either exit clears both stationary mechs.
+ const road=fieldRoad(1,0),offset=home46.z+Math.sign(side)*opening58.exit/2
+ const merge=road.findIndex(([x])=>x>=home46.x+13)
+ mate.pilotLane=1
+ mate.road=[[mate.x,mate.z],[mate.x,offset],[home46.x+7,offset],...road.slice(merge)]
+ mate.i=0;mate.waypoint=null;mate.detour=false
+}
+function laneHud58(){
+ const tag=$('lane58')
+ tag.hidden=!pilots57.length||!!end||lab
+ if(tag.hidden)return
+ const {lane,names,deadline}=opening58
+ if(lane===null){
+  tag.textContent='開局選路　'+Math.ceil(deadline-time)+' 秒\n往北或南出發，留中路則自動分配'
+  tag.style.color='#ffda89'
+ }else{
+  tag.textContent='開局　你走'+names[lane]+'路 · 友機走'+names.filter((n,i)=>i!==lane).join('、')+'路'
+  tag.style.color='#9fe6ff'
+ }
+}
 function station57(u){
  const lane=u.pilotLane
  u.road=fieldRoad(lane,u.t)
- u.i=8;u.detour=lane===2&&broken
+ u.i=!u.t&&opening58.lane===null?0:8
+ // The usual middle-lane start is the player's respawn pad.
+ if(!u.t&&lane===1)u.i=u.road.findIndex(([x])=>x>=home46.x+7)
+ u.detour=lane===2&&broken
  const [x,z]=u.road[u.i]
  u.x=x;u.z=z;u.group.position.set(x,0,z)
  u.group.rotation.set(0,u.t?-Math.PI/2:Math.PI/2,0)
@@ -290,7 +329,7 @@ function pilotFire57(u,b){
  }
 }
 function pilot57(u,dt){
- if(time<u.stun)return
+ if(time<u.stun||!u.t&&opening58.lane===null)return
  const A=u.ai,f=u.frame
  if(time>=A.scan||A.target?.hp<=0){
   A.scan=time+.28
@@ -322,7 +361,7 @@ function markers57(){
   if(el.hidden)continue
   el.style.left=(1+point.x)*innerWidth/2+'px'
   el.style.top=(1-point.y)*innerHeight/2+'px'
-  el.textContent=(u.t?'敵':'友')+' · '+u.frame.name+' '+Math.ceil(u.hp)
+  el.textContent=(u.t?'敵':opening58.lane===null?'待命':'友')+' · '+u.frame.name+' '+Math.ceil(u.hp)
  }
 }
 for(const u of pilots57){

@@ -31,7 +31,7 @@ if(typeof location!=='undefined'&&$('hangar51').showModal){
   for(const b of cards.children)b.setAttribute('aria-pressed',String(b.dataset.frame===id))
   const change=!first&&picked!==model51
   start.textContent=(change?'換機重開':first?'出擊':'繼續駕駛')+'　'+frames51[id].name+'　→'
-  $('deployHint51').textContent=change?'換機會重開本局，重置雙方兵力與基地。':'1 副武器　 2 主武器　 3 近戰　 4 輕型施放煙霧彈　／　H 開啟機庫'
+  $('deployHint51').textContent=change?'換機會重開本局，重置雙方兵力與基地。':first&&pilots57.length?'開局 '+opening58.deadline+' 秒內選路　／　朝北或南移動 '+opening58.exit+' m，或留在中路　／　友機分路後固定':'1 副武器　 2 主武器　 3 近戰　 4 輕型施放煙霧彈　／　H 開啟機庫'
  }
  function open(){
   if(replay19||end||panel.open||$('atlas42').open)return
