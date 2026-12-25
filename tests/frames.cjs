@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const expected={
  standard:[900,600,8,265,320,320],scout:[700,360,11,440,260,280],
- sniper:[780,450,8,400,280,460],tank:[1350,900,6,150,180,150],
+ sniper:[780,450,8,400,280,460],tank:[1350,900,6.4,150,180,150],
  mortar:[850,480,7,240,230,380]
 }
 const [hp,shield,pace,scan,light,main]=expected[model51]

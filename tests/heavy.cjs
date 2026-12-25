@@ -4,17 +4,29 @@ const near52=(actual,want)=>assert(Math.abs(actual-want)<1e-5,actual+' vs '+want
 front.enabled=false;next=Infinity;view=2;units=[player,rival];rival.stun=Infinity
 yaw=-Math.PI/2
 keys={w:true,shift:true};advance52(1)
-near52(energy35,70)
+near52(energy35,70);near52(velocity.length(),22.4)
 reset17();velocity.set(0,0,0)
 keys={shift:true};action(' ');tick(1/60)
 assert(flight43.lift);near52(energy35,82)
-keys.w=true;advance52(.5);near52(energy35,67)
+keys.w=true;advance52(.5);near52(energy35,67);near52(velocity.length(),27.2)
 keys={};advance52(2);assert(!flight43)
 rest35=0;energy35=17;keys={shift:true};action(' ');tick(1/60)
 assert(!flight43.lift);near52(energy35,17)
 keys={};advance52(2)
 reset17();keys={shield:true};advance52(1)
-near52(energy35,90)
+near52(energy35,93)
+advance52(13)
+near52(energy35,2);assert(raised35)
+advance52(17/60);assert(raised35)
+tick(1/60);assert(empty35&&!raised35);near52(energy35,0);assert.equal(dur35,900)
+reset17();keys={};velocity.set(0,0,0)
+view=0;yaw=-Math.PI/2
+for(const shift of [false,true]){
+ const from=player.x
+ keys={w:true,shift};advance52(.5)
+ near52(player.x-from,shift?6.4:3.2)
+}
+view=2;keys={};reset17()
 for(const fps of [30,60,120,144]){
  for(const [gap,hp] of [[21,650],[21.1,900]]){
   $('lab23').click();rival.x=player.x+gap

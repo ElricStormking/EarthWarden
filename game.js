@@ -545,7 +545,7 @@ function land43(o){
  flight43=null
  recover=time+.14
  // Brake at roof contact so a boosted approach does not skid across the deck.
- velocity.clampLength(0,o?0:!empty35&&!raised35&&keys.shift&&keys.w?28:8)
+ velocity.clampLength(0,o?0:!empty35&&!raised35&&keys.shift&&keys.w?28*pace53:8*pace53)
 }
 function settle43(){
  if(flight43.post){settlePost45();return}
@@ -805,19 +805,24 @@ const frames51={
   role:'遠程直射',text:'重砲瞄準時散布縮至三分之一。從高點封鎖橋面。'},
  scout:{name:'輕型偵察',hp:700,shield:360,walk:11,boost:35,range:280,light:260,scan:440,paint:0x55ecc1,plate:0x509289,
   role:'輕裝機動',text:'移動最快，視野最遠。看見的敵人可供友軍榴彈砲定位。'},
- tank:{name:'重型機甲',reload:3.6,hp:1350,shield:900,walk:6,boost:22,range:150,light:180,thrust:1.5,damage:1.6,report:310,scan:150,paint:0xffb550,plate:0x92866a,
-  role:'前線防禦',text:'火力減傷 25%，推進耗能多 50%。靠友軍偵察近身強攻。'},
+ tank:{name:'重型機甲',reload:3.6,hp:1350,shield:900,guardDrain:7,pace:.8,range:150,light:180,thrust:1.5,damage:1.6,report:310,scan:150,paint:0xffb550,plate:0x92866a,
+  role:'前線防禦',text:'中型八成移速。舉盾省能 30%，推進多耗 50%。'},
  mortar:{name:'重砲型',blast:9,direct:185,splash:120,reload:4.5,hp:850,shield:480,walk:7,boost:25,range:380,light:230,scan:240,paint:0xb3a3ff,plate:0x8584aa,
   role:'間接火力',text:'右鍵俯瞰，滑鼠上下調距。榴彈越過掩體打擊小隊。'}
 }
 for(const [id,spec] of Object.entries(frames51)){
  spec.melee=id==='tank'?'雙手流星錘':'動力刀'
+ if(spec.pace){
+  spec.walk=frames51.standard.walk*spec.pace
+  spec.boost=frames51.standard.boost*spec.pace
+ }
  spec.secondary=id==='scout'?'速射砲':'輕砲'
  spec.primary=({standard:'重砲',scout:'短管砲',tank:'攻堅砲',sniper:'狙擊砲',mortar:'榴彈砲'})[id]
 }
 const requested51=typeof location==='undefined'?null:new URLSearchParams(location.search).get('frame')
 const model51=Object.hasOwn(frames51,requested51)?requested51:'standard'
 const frame51=frames51[model51]
+const pace53=frame51.pace??1,guardDrain53=frame51.guardDrain??10
 const boostDrain52=20*(frame51.thrust||1),liftCost52=12*(frame51.thrust||1)
 const range42=frame51.range
 function reach51(big){return big?frame51.range:frame51.light}
@@ -1142,7 +1147,7 @@ function tick(dt){
 if(end)return;time+=dt;if(!lab&&time>=next&&units.length<240){wave();next=time+(front.enabled?fieldInterval:seq%18?1.15:10)}
 for(let f of fx)if((f.age-=dt)<=0){scene.remove(f.l);f.l.geometry.dispose()}fx=fx.filter(f=>f.age>0)
 for(let u of units){if(u.field||u.hp<=0||lab&&u!==player&&(drill||u!==rival))continue;let ox=u.x,oz=u.z;if(u===player)sync17();else u.cd-=dt
-if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*dt/(Math.hypot(x,z)||1)
+if(u===player){let k=(a,b)=>Number(!!keys[a])-Number(!!keys[b]),x=k('d','a'),z=k('s','w'),s=mobility26(u)*(!empty35&&keys.shift&&mobility26(u)===1?16:8)*pace53*dt/(Math.hypot(x,z)||1)
 const wasAir=jump>0||vy!==0,wasRam=!!burst?.ram,right45=x,back45=z
 if(view===2)drive(dt,x,z);else{power35(dt,!empty35&&keys.shift&&mobility26(u)===1&&(x||z)?boostDrain52:0);let right=x,back=z;x=right*Math.cos(yaw)+back*Math.sin(yaw);z=-right*Math.sin(yaw)+back*Math.cos(yaw);if(flight43?.fall)fall48(dt)
 if(!flight43?.slide){move50(u.x+x*s,u.z,false);move50(u.x,u.z+z*s,false)}
@@ -1427,7 +1432,7 @@ function maneuver(dt,target){
  if(flight43)leap43(dt,target)
  else if(vy||jump){
  jump+=vy*dt-(32/3)*dt*dt;vy-=(64/3)*dt
- if(jump<=1e-7&&vy<0){jump=vy=0;recover=time+.14;velocity.clampLength(0,!empty35&&!raised35&&keys.shift&&keys.w?28:8)}
+ if(jump<=1e-7&&vy<0){jump=vy=0;recover=time+.14;velocity.clampLength(0,!empty35&&!raised35&&keys.shift&&keys.w?28*pace53:8*pace53)}
  }
  if(flight43?.slide){velocity.set(0,0,0);return}
  let damp=1-Math.exp(-14*dt)
@@ -1456,7 +1461,7 @@ function maneuver(dt,target){
  boost30=!!(sprint&&((keys.w&&!keys.s)||(jump&&!flight43&&!keys.a&&!keys.d&&!keys.s)))
  if(boost30){
   if(target.lengthSq()<.001)target.set(0,0,-1).applyAxisAngle(upAxis,yaw)
-  target.setLength(jump?34:frame51.boost)
+  target.setLength(jump?34*pace53:frame51.boost)
  }else target.multiplyScalar(frame51.walk/8*mobility26(u)*(keys.c?.45:sprint?1.75:1))
  let accel=boost30?(jump?65:54):flight43?18:jump?6:velocity.length()>9?58:keys.c?15:!keys.w&&!keys.a&&!keys.s&&!keys.d?12:sprint?10:5
  velocity.add(target.sub(velocity).clampLength(0,accel*dt))
@@ -1491,7 +1496,7 @@ function drive(dt,x,z){
  const blocked=(!lab||lane14)&&velocity.lengthSq()<1&&!!roofAt43(u.x,u.z,5)
  if(blocked)boost30=false
  const usingBoost=boost30||(!empty35&&keys.shift&&!keys.c&&!keys.q&&!keys.e&&mobility26(player)===1&&(x||z)&&!burst&&!cut23)
- power35(dt,raised35?10:usingBoost&&!blocked?boostDrain52:0)
+ power35(dt,raised35?guardDrain53:usingBoost&&!blocked?boostDrain52:0)
  power30+=((boost30?Math.min(1,velocity.length()/19):0)-power30)*(1-Math.exp(-dt*11))
  turnStance(dt)
  u.group.rotation.y=yaw+Math.PI
@@ -2435,7 +2440,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   52',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   53',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':frame51.primary+'射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')

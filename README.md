@@ -1,6 +1,12 @@
-# EarthWarden · Riverfront V52 Prototype
+# EarthWarden · Riverfront V53 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，中型機甲維持 900 HP。
+
+## V53 重型機甲的移速與舉盾
+
+[查看新版機庫](docs/hangar53.jpg)　·　[機體與武裝設定](docs/MechProgression.md)
+
+重型一般移動與水平推進速度為中型的 80%。向前步行 6.4 m/s、地面推進 22.4 m/s、空中推進 27.2 m/s。按住 **左 Ctrl** 舉盾，每秒消耗 7 EN，滿能量且盾牌未破時可連續防守約 14.3 秒。推進仍比中型多耗 50% 能量。跳躍高度、衝撞、閃避和流星錘踏步不變。
 
 ## V52 重型機甲近身強攻
 
