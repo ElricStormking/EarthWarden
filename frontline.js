@@ -86,7 +86,7 @@ function deployFront(){
  for(let lane=0;lane<3;lane++)for(const team of [0,1])deploySquad(team,lane,batch)
 }
 function followRoad(b,dt,direction=1){
- if(!b.air&&b.lane===2&&broken&&!b.detour&&(b.t?b.x>454:b.x<346)){
+ if(!b.air&&(b.pilotLane??b.lane)===2&&broken&&!b.detour&&(b.t?b.x>454:b.x<346)){
   // Return to the junction, then take the intact central crossing.
   const old=b.road,alt=fieldRoad(2,b.t)
   let split=0
@@ -96,7 +96,7 @@ function followRoad(b,dt,direction=1){
   }else b.road=alt
   b.detour=true
  }
- let budget=dt*(b.air?12:b.role==='tank'?6:5)
+ let budget=dt*(b.frame?b.frame.walk*mobility26(b):b.air?12:b.role==='tank'?6:5)
  while(budget>1e-6){
   const next=b.road[b.i+direction]
   if(!next)return
@@ -106,9 +106,10 @@ function followRoad(b,dt,direction=1){
   const X=b.x+(x-b.x)*k,Z=b.z+(z-b.z)*k
   if(!b.air){
    if(!(b.feet?pass:legal)(X,Z))return
-   if(!b.feet&&units.some(u=>u.type==='mech'&&u.hp>0&&Math.hypot(u.x-X,u.z-Z)<b.r+2.5))return
+   if(!b.feet&&units.some(u=>u!==b&&u.type==='mech'&&u.hp>0&&
+     Math.hypot(u.x-X,u.z-Z)<(b.frame?Math.min(b.r+2.5,dist(b,u)):b.r+2.5)))return
   }
-  b.x=X;b.z=Z;b.walk=(b.walk||0)+step;budget-=step
+  b.x=X;b.z=Z;if(!b.frame)b.walk=(b.walk||0)+step;budget-=step
   if(step<d)return
   b.i+=direction
  }
@@ -140,13 +141,13 @@ function chooseFocus(b){
   const d=dist(b,u)
   if(arc)return d>=38&&d<=180&&spottedForArtillery(b,u)
   if(u.air&&(b.role==='diver'||u.y>22&&!b.air))return false
-  return d<(u===mech?(b.air?105:110):Math.max(64,attackRange[b.role]))&&fieldSight(b,u)
+  return d<(u.type==='mech'?(b.air?105:110):Math.max(64,attackRange[b.role]))&&fieldSight(b,u)
  }
- if(eligible(mech))return mech
+ if(!pilots57.length&&eligible(mech))return mech
  let best=Infinity,found=null
  for(const u of units){
-  if(u===mech||u.t===b.t||u.hp<=0)continue
-  const gap=dist(b,u)
+  if((!pilots57.length&&u===mech)||u.t===b.t||u.hp<=0)continue
+  const gap=dist(b,u)-(u.type==='mech'?38:0)
   if(gap<best&&eligible(u)){found=u;best=gap}
  }
  return found
@@ -206,11 +207,12 @@ function fieldOrders(b,dt){
 const roster41=$('roster41')
 roster41.hidden=!front.enabled
 function drawRoster41(){
+ markers57()
  const summary=$('rosterCount41')
  const rows=[0,1,2].map(l=>[0,1].map(t=>
   units.filter(b=>b.lane===l&&b.t===t&&b.hp>0)))
  const count=t=>rows.map(r=>r[t].length).join(' / ')
- summary.textContent='每批 5 名　北 / 中 / 南　友軍 '+count(0)+'　敵軍 '+count(1)+'　兵種明細'
+ summary.textContent='3 對 3　北 / 中 / 南　友軍 '+count(0)+'　敵軍 '+count(1)+'　機甲明細'
  if(!roster41.open)return
  const name=type=>type==='bot'?'普通步兵':roles[type].name
  const list=group=>{
@@ -218,7 +220,114 @@ function drawRoster41(){
   for(const u of group)tally.set(u.type,(tally.get(u.type)||0)+1)
   return [...tally].map(([role,n])=>name(role)+(n>1?'×'+n:'')).join(' · ')||'—'
  }
- const html=rows.map(([blue,red],i)=>'<tr><th>'+['北','中','南'][i]+'</th><td>'+list(blue)+'</td><td>'+list(red)+'</td></tr>').join('')
+ const pilot=(lane,team)=>{
+  const m=team===0&&lane===1?player:pilots57.find(u=>u.t===team&&u.pilotLane===lane)
+  if(!m||!pilots57.length)return ''
+  const hp=!team||m.group.visible?' · '+Math.ceil(m.hp)+' HP':''
+  return '<b>'+(m===player?'你 · ':'')+m.frame.name+hp+'</b><br>'
+ }
+ const html=rows.map(([blue,red],i)=>'<tr><th>'+['北','中','南'][i]+'</th><td>'+pilot(i,0)+list(blue)+'</td><td>'+pilot(i,1)+list(red)+'</td></tr>').join('')
  const body=$('rosterBody41')
  if(body.innerHTML!==html)body.innerHTML=html
+}
+
+function station57(u){
+ const lane=u.pilotLane
+ u.road=fieldRoad(lane,u.t)
+ u.i=8;u.detour=lane===2&&broken
+ const [x,z]=u.road[u.i]
+ u.x=x;u.z=z;u.group.position.set(x,0,z)
+ u.group.rotation.set(0,u.t?-Math.PI/2:Math.PI/2,0)
+ u.ai={scan:time,aim:time+.6,ammo:u.frame===frames51.scout?24:15}
+ u.stun=0;u.walk=0;u.impact=null;u.waypoint=null
+}
+function observe57(u,t){
+ if(canSee(u,t))return true
+ const f=u.frame
+ if(!u.parts[1]||(!f.blast&&f!==frames51.sniper&&f!==frames51.tank))return false
+ if(dist(u,t)>Math.max(f.range,f.light))return false
+ if(!f.blast&&(screened55(u,t)||!clear(u,t,6)))return false
+ return units.some(a=>a!==u&&a.t===u.t&&a.hp>0&&dist(a,t)<105&&(
+  a.field?a.role!=='howitzer'&&a.focus===t&&fieldSight(a,t):
+  a.type==='tower'?towerSight22(a,t):(a.type==='bot'||a.type==='mech')&&canSee(a,t)))
+}
+function pilotTarget57(u){
+ const f=u.frame,maxRange=Math.max(f.light,f.range)
+ let best=Infinity,target=null
+ for(const b of units){
+  if(b.t===u.t||b.hp<=0||b===player&&time<front.safeUntil)continue
+  const d=dist(u,b)
+  if(d>maxRange||b.air&&b.y>24&&f.blast)continue
+  const rank=d-(b.type==='mech'?58:b.site?18:0)
+  if(rank>=best||!observe57(u,b))continue
+  best=rank;target=b
+ }
+ return target
+}
+function pilotFire57(u,b){
+ const f=u.frame,A=u.ai,d=dist(u,b),rapid=f===frames51.scout
+ const main=u.parts[5]&&d<=f.range&&(!f.blast||d>=30&&!b.air)
+ const light=u.parts[3]&&d<=f.light&&!(A.reload>time)&&
+  (!main||d<(rapid?105:f===frames51.tank?23:60))
+ if(!light&&!main)return
+ const arc=!light&&f.blast
+ if(!arc&&(!clear(u,b,6)||screened55(u,b)))return
+ const o=new Vec(u.x,6+elevation42(u)-drop27(u),u.z)
+ const target=arc?new Vec(b.x,elevation42(b),b.z):fieldAim(b)
+ const axis=target.clone().sub(o)
+ if(arc)axis.y+=4*arcRise51(o,target)
+ else{
+  const error=(f===frames51.sniper&&!light ? .012 : .038)*error28(u)
+  axis.applyAxisAngle(upAxis,(Math.random()-.5)*error)
+ }
+ launch(u,o,axis.normalize(),!light,arc?target:null)
+ if(light){
+  A.volley=(A.volley||0)+1
+  u.cd=rapid ? .095 : .15
+  if(--A.ammo===0){A.ammo=rapid?24:15;A.reload=time+2;u.cd=2}
+  else if(A.volley>=(rapid?8:5))u.cd=1.15
+  if(u.cd>1)A.volley=0
+ }
+}
+function pilot57(u,dt){
+ if(time<u.stun)return
+ const A=u.ai,f=u.frame
+ if(time>=A.scan||A.target?.hp<=0){
+  A.scan=time+.28
+  const t=pilotTarget57(u)
+  if(t!==A.target)A.aim=time+.55
+  A.target=t
+ }
+ const t=A.target,range=t?dist(u,t):Infinity
+ const stop=f.blast?300:f===frames51.sniper?315:f===frames51.tank?70:f===frames51.scout?90:155
+ const back=t&&((u.hp<u.max*.25&&range<120)||((f.blast||f===frames51.sniper)&&range<65))
+ const path=u.road[u.i+1]
+ const look=t||(path&&{x:path[0],z:path[1]})
+ if(look){
+  const angle=Math.atan2(look.x-u.x,look.z-u.z)
+  u.group.rotation.y+=clamp(delta(angle,u.group.rotation.y),-dt*1.6,dt*1.6)
+  if(t&&time>=A.aim&&u.cd<=0&&Math.abs(delta(angle,u.group.rotation.y))<.06&&observe57(u,t))pilotFire57(u,t)
+ }
+ if(!t||range>stop||back||(!u.parts[5]&&range>f.light*.8)){
+  followRoad(u,dt,back?-1:1)
+ }
+}
+function markers57(){
+ for(const u of pilots57){
+  const el=u.tag57
+  el.hidden=!!end||roster41.open||!u.group.visible||u.hp<=0
+  if(el.hidden)continue
+  const point=new Vec(u.x,elevation42(u)+11,u.z).project(cam)
+  el.hidden=point.z>1||point.z< -1||Math.abs(point.x)>.88||Math.abs(point.y)>.83
+  if(el.hidden)continue
+  el.style.left=(1+point.x)*innerWidth/2+'px'
+  el.style.top=(1-point.y)*innerHeight/2+'px'
+  el.textContent=(u.t?'敵':'友')+' · '+u.frame.name+' '+Math.ceil(u.hp)
+ }
+}
+for(const u of pilots57){
+ station57(u)
+ const el=u.tag57=document.createElement('div')
+ el.className='foeTag mech57'+(u.t?'':' friendly')
+ el.hidden=true;document.body.append(el)
 }

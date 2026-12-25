@@ -8,9 +8,15 @@ for (const suite of [checks + '\n' + read('tests/waves.cjs'), read('tests/frontl
 
 for (const frame of ['standard','sniper','scout','tank','mortar']) {
   for (const suite of ['tests/frames.cjs', 'tests/smoke.cjs']) {
-    new Function('require','location', source + '\n' + read(suite))(require, { search: '?frame=' + frame })
+    new Function('require','location', source + '\n' + read(suite))(require, { search: '?classic=1&frame=' + frame })
   }
 }
 
-new Function('require','location', source + '\n' + read('tests/heavy.cjs'))(require, { search: '?frame=tank' })
-new Function('require','location', source + '\n' + read('tests/knife.cjs'))(require, { search: '?frame=scout' })
+new Function('require','location', source + '\n' + read('tests/heavy.cjs'))(require, { search: '?classic=1&frame=tank' })
+new Function('require','location', source + '\n' + read('tests/knife.cjs'))(require, { search: '?classic=1&frame=scout' })
+
+// Cycle through all five possible rolls, independently of rendering randomness.
+const random57=Object.create(Math)
+let draw57=0
+random57.random=()=>((draw57++%5)+.5)/5
+new Function('require','location','Math',source+'\n'+read('tests/pilots.cjs'))(require,{search:'?frame=scout'},random57)

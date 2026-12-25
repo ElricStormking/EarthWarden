@@ -349,7 +349,7 @@ function blast(b,p,from){
  if(b.field)for(const u of units){
   if(u===player||u.t===b.t||u.hp<=0||u.air)continue
   const gap=Math.hypot(Math.max(0,Math.abs(p.x-u.x)-u.r),Math.max(0,Math.abs(p.z-u.z)-u.r))
-  if(gap<=b.spec.radius&&clear(p,u,1))u.hp-=b.spec.damage
+  if(gap<=b.spec.radius&&clear(p,u,1))u.hp-=resist51(b.spec.damage,u)
  }
  if(!b.t||dist(p,player)>b.spec.radius||!clear(p,player,1))return
  if(!dive&&(jump>3||p.y<elevation42(player)-3))return
@@ -371,7 +371,7 @@ function advanceRound(s){
  if(arc)blast(b,r.p,from)
  else if(r.target===player)damagePlayer(b,r.p,from)
  else if(b.field&&r.target&&r.target.t!==b.t){
-  r.target.hp-=b.spec.damage
+  r.target.hp-=resist51(b.spec.damage,r.target)
   flashAt(r.p,.6,0xffaa5b)
  }else flashAt(r.p,.6,0xffaa5b)
  scene.remove(body,s.ring)
