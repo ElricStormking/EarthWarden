@@ -45,7 +45,7 @@ for (let i=1;i<east.length;i++) {
   if (dist(inner,player)<=range21(inner) && towerSight22(inner,player))
     covered += Math.hypot(x-east[i-1][0],z-east[i-1][1])
 }
-assert.equal(Math.round(covered),184)
+assert.equal(Math.round(covered),202)
 assert.deepEqual([inner.x,inner.z],[660,261])
 assert(legal(632,189) && pass(632,189))
 assert(!legal(inner.x,inner.z) && !pass(inner.x,inner.z))
@@ -73,7 +73,10 @@ Object.assign(player,{x:568,z:217})
 const hpBefore = player.hp
 tick(.01)
 assert(inner.focus22 === player)
-assert.equal(player.hp,hpBefore-16)
+assert.equal(player.hp,hpBefore)
+assert.equal(shells.at(-1).u,inner)
+for(let i=0;i<120;i++)fly(1/60)
+assert(player.hp<hpBefore)
 duck = 2.2
 assert(!towerSight22(inner,player))
 assert(!towerSight22(inner,{type:'bot',route:[],x:568,z:217}))

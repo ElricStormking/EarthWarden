@@ -55,7 +55,8 @@ assert.equal(player.hp,900)
 assert(log.some(r=>r.batch>0&&r.added.some(b=>b.mixed)))
 console.log('Five per lane for both teams, all six roles, HUD and reinforcements OK')
 $('pilot').click()
-Object.assign(player,{x:355,z:235})
+// V59 towers intercept the push before the west bank. Exercise squad fire on the east bridge approach.
+Object.assign(player,{x:451,z:222})
 let prior=front.nextThreat,arrivals=[]
 for(let i=0;i<120;i++){
  tick(.1);checkField()

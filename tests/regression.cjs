@@ -76,8 +76,8 @@ check20(131,353,110,353,false)
 console.log('V20 OK')
 check20(129,90,112,90,false)
 
-assert.equal(range21({type:'tower',t:1}),115)
-assert.equal(range21({type:'tower',t:0}),86)
+assert.equal(range21({type:'tower',t:1}),160)
+assert.equal(range21({type:'tower',t:0}),160)
 assert.equal(range21({type:'hq',t:1}),55)
 units=[player,rival];brain={};lab=false;Object.assign(rival,{x:160,z:220,hp:900});Object.assign(player,{x:140,z:220,hp:900,exposed:time+3})
 for(let i=0;i<5;i++){enemyShot21(rival,player,-Math.PI/2);assert(!shells.at(-1).h)}
@@ -98,8 +98,11 @@ for(let a of towers22){
  for(let i=0;i<360;i++){
  let x=Math.cos(i*.01745),z=Math.sin(i*.01745)
  function place(d){Object.assign(player,{hp:900,x:a.x+x*d,z:a.z+z*d});a.cd=0}
- place(114.9);if(!legal(player.x,player.z)||!towerSight22(a,player))continue
- tick(.016);assert.equal(player.hp,884);place(115.1);tick(.016);assert.equal(player.hp,900);found=true;break
+ place(159.9);if(!legal(player.x,player.z)||!towerSight22(a,player))continue
+ tick(.016);assert.equal(player.hp,900);assert.equal(a.far59,player);assert.equal(shells.length,1)
+ const fired=shells.pop();removeMarker57(fired);scene.remove(fired.line)
+ place(160.1);tick(.016);assert.equal(player.hp,900);assert.equal(shells.length,0);assert(!a.focus22)
+ found=true;break
  }
  assert(found)
 }
@@ -107,13 +110,16 @@ console.log("V22 OK")
 let testTower=towers22[0];units=[testTower,player]
 Object.assign(testTower,{x:120,z:220,cd:0});Object.assign(player,{x:151,z:220,hp:900,exposed:0})
 tick(.01);assert.equal(player.hp,900);assert(!testTower.focus22)
-player.exposed=time+3;tick(.01);assert.equal(player.hp,884);assert(testTower.focus22===player)
-time+=3;testTower.cd=0;tick(.01);assert.equal(player.hp,884);assert(!testTower.focus22)
+player.exposed=time+3;tick(.01);assert.equal(player.hp,894);assert(testTower.focus22===player)
+time+=3;testTower.cd=0;tick(.01);assert.equal(player.hp,894);assert(!testTower.focus22)
 console.log('concealment OK')
-player.exposed=time+10;testTower.cd=0;player.hp=900
-tick(.01);assert.equal(player.hp,884);assert.equal(testTower.cd,3)
-for(let i=0;i<299;i++)tick(.01)
-assert.equal(player.hp,884);tick(.02);assert.equal(player.hp,868);console.log('V22.1 OK')
+player.exposed=time+10;testTower.cd=0;testTower.gunAt59=0;testTower.burst59=0;player.hp=900
+tick(.01);assert.equal(player.hp,894);assert.equal(testTower.burst59,1)
+for(let i=0;i<60;i++)tick(.01)
+assert.equal(player.hp,870);assert.equal(testTower.burst59,0)
+for(let i=0;i<109;i++)tick(.01)
+assert.equal(player.hp,870);tick(.02);assert.equal(player.hp,864)
+console.log('Tower machine-gun volley and rest OK')
 
 units=[player,rival];end='';win19=false
 $('lab23').click();hold17();step17(35);assert.equal(rival.hp,650);assert.equal(queue23,0);assert(Math.abs(player.x-360)<.01)
