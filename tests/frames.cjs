@@ -51,6 +51,28 @@ if(model51==='mortar'){
  rival.x=510;rival.hp=900;rival.group.position.x=510
  fire51();assert.equal(rival.hp<900,model51==='sniper','long-range shot '+model51)
 }
+
+// Compare active thrust under identical inputs. The lab has an unobstructed run.
+if(model51==='scout'||model51==='standard'){
+ const scout=model51==='scout'
+ const near=(actual,want)=>assert(Math.abs(actual-want)<1e-5,actual+' vs '+want)
+ const step=n=>{for(let i=0;i<n;i++)tick(1/60)}
+ setupLab();rival.z=90;$('pilot').click();keys={w:true,shift:true}
+ step(60);near(velocity.length(),scout?35:28);near(energy35,scout?84:80)
+ step((scout?375:300)-61)
+ assert(energy35>0&&!empty35)
+ tick(1/60);assert(empty35);near(energy35,0)
+ lab=false;resetMoves();reset17();velocity.set(0,0,0)
+ Object.assign(player,{x:87,z:220})
+ keys={shift:true};action(' ');tick(1/60)
+ assert(flight43.lift);near(energy35,scout?90.4:88)
+ keys.w=true;step(30);near(energy35,scout?82.4:78)
+ keys={};step(135);assert(!flight43)
+ reset17();keys={shield:true};step(60);near(energy35,90);assert.equal(dur35,shield)
+ view=0;reset17();keys={w:true,shift:true};step(60);near(energy35,scout?84:80)
+ console.log('Thrust duration, ground, air, jump, shield and map energy OK',model51)
+}
+
 units=[player,rival];player.hp=0;tick(1/60)
 assert.equal(player.hp,hp);assert.equal(dur35,shield)
 console.log('Frame, loadout, damage, sensor and respawn OK',model51)

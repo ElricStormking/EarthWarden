@@ -1,6 +1,12 @@
-# EarthWarden · Riverfront V53 Prototype
+# EarthWarden · Riverfront V54 Prototype
 
 以支援 WebGL 的桌面瀏覽器開啟 [index.html](index.html)。離線版含場景、音效與配樂。維持 V37.1 的逐步跟轉與駕駛操作，玩家機甲站立高度為足底至頭頂 9 公尺，中型機甲維持 900 HP。
+
+## V54 輕型偵察的推進續航
+
+[新版機庫](docs/hangar54.jpg)　·　[五種機型比較](docs/MechProgression.md)
+
+輕甲保留步速 11 m/s、地面推進 35 m/s。持續推進每秒耗 16 EN，比中型省 20%，滿能量可推進 6.25 秒。推進跳額外消耗 9.6 EN，舉盾仍為每秒 10 EN。輕甲的基礎偵測距離為 440 公尺，居五種機型之首。
 
 ## V53 重型機甲的移速與舉盾
 

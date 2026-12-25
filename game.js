@@ -803,8 +803,8 @@ const frames51={
  standard:{name:'中型機甲',role:'均衡作戰',text:'沿用原型機的雙砲、盾牌和機動性。適合熟悉三路戰場。',hp:900,shield:600,walk:8,boost:28,range:320,light:320,scan:265,paint:0x23c4ff,plate:0x879292},
  sniper:{name:'狙擊型',reload:3.6,hp:780,shield:450,walk:8,boost:28,range:460,light:280,scan:400,paint:0x57ccff,plate:0xc3d4e0,
   role:'遠程直射',text:'重砲瞄準時散布縮至三分之一。從高點封鎖橋面。'},
- scout:{name:'輕型偵察',hp:700,shield:360,walk:11,boost:35,range:280,light:260,scan:440,paint:0x55ecc1,plate:0x509289,
-  role:'輕裝機動',text:'移動最快，視野最遠。看見的敵人可供友軍榴彈砲定位。'},
+ scout:{name:'輕型偵察',hp:700,shield:360,walk:11,boost:35,thrust:.8,range:280,light:260,scan:440,paint:0x55ecc1,plate:0x509289,
+  role:'輕裝機動',text:'推進比中型省能 20%，可為友軍榴彈砲定位。'},
  tank:{name:'重型機甲',reload:3.6,hp:1350,shield:900,guardDrain:7,pace:.8,range:150,light:180,thrust:1.5,damage:1.6,report:310,scan:150,paint:0xffb550,plate:0x92866a,
   role:'前線防禦',text:'中型八成移速。舉盾省能 30%，推進多耗 50%。'},
  mortar:{name:'重砲型',blast:9,direct:185,splash:120,reload:4.5,hp:850,shield:480,walk:7,boost:25,range:380,light:230,scan:240,paint:0xb3a3ff,plate:0x8584aa,
@@ -823,7 +823,7 @@ const requested51=typeof location==='undefined'?null:new URLSearchParams(locatio
 const model51=Object.hasOwn(frames51,requested51)?requested51:'standard'
 const frame51=frames51[model51]
 const pace53=frame51.pace??1,guardDrain53=frame51.guardDrain??10
-const boostDrain52=20*(frame51.thrust||1),liftCost52=12*(frame51.thrust||1)
+const boostDrain52=20*(frame51.thrust||1),liftCost52=Math.round(120*(frame51.thrust||1))/10
 const range42=frame51.range
 function reach51(big){return big?frame51.range:frame51.light}
 function resist51(damage){return model51==='tank'?Math.round(damage*.75):damage}
@@ -2440,7 +2440,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   53',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   54',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':frame51.primary+'射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')
