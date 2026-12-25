@@ -221,7 +221,7 @@ function canSee(a,b){
 function setupLab(active=false){resetSmoke55();touching45.clear();deck43=flight43=null;clearFront();stopDrill();order27=null;$('notice27').textContent="";lab26=false;restore26(player);restore26(rival);lab23=false;equip23(false);reset17();lane14=null;for(let n of floats14)n.el.remove();floats14=[];impact16=null;seen16=false;ramUntil=0;ramLab=active==="ram";duel=active===true;due=time+4;lock=null;dShots=dHits=0;dLast='';resetMoves();readySide=readyRam=0;cancelShot();
  for(let s of shells){scene.remove(s.line);s.line.geometry.dispose()}shells=[];velocity.set(0,0,0);kick=2;spread=.006;until=0;zoom=phase10=weight10=0;fp=ads=false;lab=true;end='';fast=1;paused=false;keys={};brain={};fire=false
  for(let u of units)if(u!==player&&u!==rival)u.group.visible=u.type!=='bot'
- Object.assign(player,{x:354,z:61,cd:0,exposed:0,hp:player.max});Object.assign(rival,{x:444,z:61,cd:0,hp:900,exposed:0})
+ Object.assign(player,{x:354,z:61,cd:0,exposed:0,hp:player.max});Object.assign(rival,{x:444,z:61,cd:0,hp:frames51.standard.hp,max:frames51.standard.hp,exposed:0})
  tx=399;tz=61;view=1;radius=116;pitch=1.16;yaw=0
  $('lab').textContent='北林停火';$('leaves').disabled=false;$('speed').textContent='1×';$('pause').textContent='暫停 P';$('breakB').disabled=true
 }
@@ -229,6 +229,10 @@ function updateIntel14(){
  for(let f of brush)f.group.visible=lab&&brush.indexOf(f)<shade
  let seen=!drill&&canSee(rival,player),spotted=canSee(player,rival);rival.group.visible=!drill&&(spotted||debug);detect16(seen)
  for(let [g,o] of roof)g.visible=deck43?.id===o.id||jump>=o.height||view!==0&&Math.abs(player.x-o.x)>o.width/2+10||view!==0&&Math.abs(player.z-o.z)>o.depth/2+10
+ if(lab23&&short56&&armed24){
+  $('intel').textContent='近戰訓練　狙擊型耐久靶　'+rival.hp+' / '+rival.max+' HP　·　距離 '+dist(player,rival).toFixed(1)+' m　·　左鍵連按兩次，R 重置'
+  return
+ }
  $('intel').textContent=(lab?(lane14?lane14.name+' · '+cover14()+' · 雙擊 A 進掩體 · ':'北林試驗 • ')+(duel?'回擊訓練':'靶機停火')+' • T 向東試射　':'')+'我方偵測 '+(spotted?'發現敵機':'無目標')+'　敵機偵測 '+(seen?'已發現我':'未發現我')+'　開火暴露 '+Math.max(0,(player.exposed||0)-time).toFixed(1)+'s　'+(debug?'透視除錯 • '+(brain.state||'待命')+'　敵機 HP '+rival.hp:'')
 }
 
@@ -882,17 +886,17 @@ if(h>=2)blocks.push(o)}
 // Class tuning is separate from the nine-metre skeleton and ground clearance.
 const frames51={
  standard:{name:'中型機甲',role:'均衡作戰',text:'沿用原型機的雙砲、盾牌和機動性。適合熟悉三路戰場。',hp:900,shield:600,walk:8,boost:28,range:320,light:320,scan:265,paint:0x23c4ff,plate:0x879292},
- sniper:{name:'狙擊型',reload:3.6,hp:780,shield:450,walk:8,boost:28,range:460,light:280,scan:400,paint:0x57ccff,plate:0xc3d4e0,
-  role:'遠程直射',text:'重砲瞄準時散布縮至三分之一。從高點封鎖橋面。'},
+ sniper:{name:'狙擊型',reload:3.6,damage:1.2,hp:780,shield:450,walk:8,boost:28,range:460,light:280,scan:400,paint:0x57ccff,plate:0xc3d4e0,
+  role:'遠程直射',text:'比中型主砲多 20% 傷害，瞄準散布縮至三分之一。'},
  scout:{name:'輕型偵察',hp:700,shield:360,walk:11,boost:35,thrust:.8,range:280,light:260,scan:440,paint:0x55ecc1,plate:0x509289,
-  role:'輕裝機動',text:'推進比中型省能 20%，可為友軍榴彈砲定位。'},
+  blade:{reach:8,hit:400,finisher:500},role:'輕裝機動',text:'推進比中型省能 20%，可為友軍榴彈砲定位。'},
  tank:{name:'重型機甲',reload:3.6,hp:1350,shield:900,guardDrain:7,pace:.8,range:150,light:180,thrust:1.5,damage:1.6,report:310,scan:150,paint:0xffb550,plate:0x92866a,
   role:'前線防禦',text:'中型八成移速。舉盾省能 30%，推進多耗 50%。'},
  mortar:{name:'重砲型',blast:9,direct:185,splash:120,reload:4.5,hp:850,shield:480,walk:7,boost:25,range:380,light:230,scan:240,paint:0xb3a3ff,plate:0x8584aa,
   role:'間接火力',text:'右鍵俯瞰，滑鼠上下調距。榴彈越過掩體打擊小隊。'}
 }
 for(const [id,spec] of Object.entries(frames51)){
- spec.melee=id==='tank'?'雙手流星錘':'動力刀'
+ spec.melee=id==='tank'?'雙手流星錘':spec.blade?'突擊短刀':'動力刀'
  if(spec.pace){
   spec.walk=frames51.standard.walk*spec.pace
   spec.boost=frames51.standard.boost*spec.pace
@@ -2125,15 +2129,29 @@ function show22(){
 }
 
 let sword23=false,lab23=false,stage23=0,queue23=0,cut23=null,next23=0,expires23=0
+const short56=frame51.blade
 const blade23=new T.Group();scene.add(blade23);blade23.visible=false
 mesh(0,0,.6,.24,.24,1.6,0x172b38,box,blade23)
 mesh(0,0,1.4,1.4,.32,.27,0xf8a640,box,blade23)
 mesh(0,0,4.55,.66,.18,6.2,0x415872,box,blade23)
 const edge23=mesh(-.32,0,4.7,.2,.22,6.3,0x6cffff,box,blade23)
+if(short56){
+ blade23.scale.set(1.26,1.15,.75)
+ mesh(0,0,1.75,1.18,.32,.48,frame51.paint,box,blade23)
+ mesh(.27,0,3.35,.25,.25,3.2,0x283e48,box,blade23)
+}
 edge23.material=new T.MeshBasicMaterial({color:0x6cffff})
 function clear23(){if(flail52)flail52.rig.visible=false;stage23=queue23=0;cut23=null;blade23.visible=false;for(let f of fists24)f.visible=false}
 function equip23(on){setScope46(false);clear23();sword23=on;fire=tap=false;player.gun.visible=!on&&!!player.parts[5];sync17()}
-$('lab23').onclick=()=>{setupLab();lab23=true;shade=0;$('leaves').textContent='空地';rival.x=armed24?(flail52?375:370):367;$('pilot').click();equip23(true)}
+function meleeReach56(){
+ return !armed24?7:flail52?15:short56?.reach??10
+}
+$('lab23').onclick=()=>{
+ setupLab();lab23=true;shade=0;$('leaves').textContent='空地'
+ rival.x=player.x+6+meleeReach56()
+ if(short56&&armed24)rival.hp=rival.max=frames51.sniper.hp
+ $('pilot').click();equip23(true)
+}
 function press23(){if(keys.shield||raised35)return;if(!usable26())return;
  if(burst||jump||vy||time<recover||stage23===3&&time<next23)return
  if(time>=expires23)stage23=0
@@ -2167,16 +2185,24 @@ function slash23(dt){
  theta=c.sign*(1.35-1.32*swing-1.2*clamp((c.age-c.impact)/.14,0,1))
  tilt=c.big?-.95+1.12*swing:-.18+.28*swing
  if(k===1&&!c.done){
- c.done=true;let n=0
+ c.done=true;let n=0,knockout=false
+ const knife=armed24&&short56,reach=meleeReach56()
+ const damage=knife?(c.big?knife.finisher:knife.hit):armed24?(c.big?400:250):(c.big?300:150)
  for(let b of units){
  if(b.t===player.t||b.hp<=0||b.y>8||lab&&(drill?!b.role:b!==rival))continue
  let d=dist(player,b)
- if(elevation42(player)>6&&!b.air||d>(b.type==='mech'?(hammer?15:armed24?10:7):(hammer?13:armed24?8:4)+b.r)||(b.x-player.x)*c.dir.x+(b.z-player.z)*c.dir.z<(armed24?.5:.766)*d||!clear(player,b,b.role?Math.min(5,b.height):b.route?2:5))continue
- let loss=Math.min(b.hp,armed24?(c.big?400:250):(c.big?300:150));b.hp-=loss;n++
- let p=new Vec(b.x,b.role?b.y+b.height/2:b.route?1.6:5,b.z);flashAt(p,c.big?2.4:1.3,0xffb53e);pop14(p,loss)
+ const limit=b.type==='mech'?reach:(armed24?reach-2:4)+b.r
+ if(d>limit+1e-6)continue
+ // A scout and a target on the same high perch are within vertical reach.
+ const heightGap=knife&&b.type==='mech'?Math.abs(elevation42(player)+jump-elevation42(b)):elevation42(player)
+ if(heightGap>6&&!b.air||(b.x-player.x)*c.dir.x+(b.z-player.z)*c.dir.z<(armed24?.5:.766)*d||!clear(player,b,b.role?Math.min(5,b.height):b.route?2:5))continue
+ let loss=Math.min(b.hp,damage);b.hp-=loss;n++
+ if(knife&&b===rival&&!b.hp)knockout=true
+ let p=new Vec(b.x,b.role?b.y+b.height/2:b.route?1.6:5+elevation42(b),b.z);flashAt(p,c.big?2.4:1.3,0xffb53e);pop14(p,loss)
  }
  if(n)sound14(c.big?'ram':'hit')
  result=(hammer?(c.big?'重錘':'錘擊'):armed24?(c.big?'重斬':'斬擊'):(c.big?'重拳':'拳擊'))+(n?' 命中':' 落空');until=time+.5
+ if(knockout){result='突擊短刀 · 擊破敵機';until=time+1.2}
  }
  if(c.age>(hammer?1.93*c.impact:c.big?.65:.42))cut23=null
  }
@@ -2185,7 +2211,7 @@ function slash23(dt){
  blade23.position.set(1.6,5.4-duck-drop27(player)+lift*.6+elevation42(player)+jump,-1.4).applyAxisAngle(upAxis,a).add(new Vec(player.x,0,player.z))
  blade23.rotation.set(tilt,a+Math.PI+theta,0,'YXZ')
  pose24(c,a)
- edge23.material.color.setHex(c?.big?0xff922f:0x6cffff)
+ edge23.material.color.setHex(c?.big?0xff922f:short56?frame51.paint:0x6cffff)
  if(c){let leg=player.legs[c.sign>0?0:1];leg.position.y+=lift*.65;leg.rotation.x-=lift*.55;rig10.rotation.y=theta*.32}
 }
 
@@ -2530,7 +2556,7 @@ function drawRange42(ridge){
  }
  ctx.setTransform(2,0,0,2,0,0)
  rect(450,300,900,600,ink)
- label(50,19,'EARTHWARDEN   /   RIVERFRONT   55',10,blue,'left')
+ label(50,19,'EARTHWARDEN   /   RIVERFRONT   56',10,blue,'left')
  label(50,42,access?'屋頂與高點  ·  通行方式':ridge?'北路山頂  ·  跨線支援':'基地兵工廠  ·  三路防守',21,white,'left')
  label(850,21,access?'普通跳躍 9 m    /    推進跳躍 18 m':frame51.primary+'射程  '+range42+' m   /   '+(ridge?'山頂 ':'屋頂 ')+posts[0].height+' m',14,gold,'right')
  label(850,43,access?'數字為屋頂或山頂高度，單位為公尺':'射程圈以黃色射擊點為圓心，僅顯示戰場內的部分',10,muted,'right')

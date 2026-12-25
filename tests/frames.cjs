@@ -52,6 +52,23 @@ if(model51==='mortar'){
  fire51();assert.equal(rival.hp<900,model51==='sniper','long-range shot '+model51)
 }
 
+if(model51==='standard'||model51==='sniper'){
+ const sniper=model51==='sniper'
+ Object.assign(rival,{x:240,hp:900})
+ rival.group.position.x=240;rival.group.rotation.y=Math.PI/2
+ rival.group.updateMatrixWorld(true)
+ fire51()
+ assert.equal(900-rival.hp,sniper?324:270,'direct chest hit')
+ assert(Math.abs(heavyAt17-time-(sniper?3.6:3))<1e-6)
+ const site=unit(200,220,1,'tower')
+ fire51();assert.equal(site.max-site.hp,sniper?150:125,'structure')
+ const after=site.hp
+ launch(player,new Vec(100,6,220),new Vec(1,0,0),false)
+ for(let i=0;i<120&&shells.length;i++)fly(1/60)
+ assert.equal(after-site.hp,60,'light sidearm unchanged')
+ units=[player,rival];scene.remove(site.group)
+}
+
 // Compare active thrust under identical inputs. The lab has an unobstructed run.
 if(model51==='scout'||model51==='standard'){
  const scout=model51==='scout'

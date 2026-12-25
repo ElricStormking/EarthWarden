@@ -13,3 +13,4 @@ for (const frame of ['standard','sniper','scout','tank','mortar']) {
 }
 
 new Function('require','location', source + '\n' + read('tests/heavy.cjs'))(require, { search: '?frame=tank' })
+new Function('require','location', source + '\n' + read('tests/knife.cjs'))(require, { search: '?frame=scout' })
