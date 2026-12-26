@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><link rel="preload" href="riverfront-894e778d397d.js" as="script"><title>Riverfront 75 • 基本型機庫</title><style>
+<!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><link rel="preload" href="riverfront-d4948adf1f0e.js" as="script"><title>Riverfront 75 • 基本型機庫</title><style>
 body{margin:0;background:#101c24;color:#e3eceb;font:14px system-ui;overflow:hidden}canvas{display:block;cursor:crosshair}header,footer{position:absolute;left:0;right:0;background:#10212aeb;padding:10px 16px}footer{bottom:0;color:#b3d1d6}button,select{background:#233944;color:white;border:1px solid #50707a;border-radius:5px;padding:5px;font-size:12px;cursor:pointer}button:hover{background:#286374}b{color:#80ecce;letter-spacing:2px}#stats{margin-top:7px}
 .mech57{font-size:13px;border-top:1px solid currentColor}
 body:has(#roster41[open]) .foeTag{display:none}
@@ -62,6 +62,9 @@ body:has(#respawn67:not([hidden])) :is(#moves,#hud,#dot,#risk16,#ring,#optic28,#
 }
 
 .damage{position:fixed;pointer-events:none;z-index:6;font:900 30px system-ui;color:#ffd569;text-shadow:0 2px 3px #000,0 0 6px #412409;transform:translate(-50%,-100%)}
+.earnedFloat75{color:#83ffcf;font:900 clamp(18px,1.7vw,28px) system-ui;white-space:nowrap;letter-spacing:.025em;text-shadow:0 2px 4px #061820,0 0 8px #033b37;-webkit-text-stroke:3px #0b272d;paint-order:stroke fill}
+.earnedFloat75.final75{z-index:85;font-size:clamp(19px,2vw,32px)}
+
 </style><div id="respawn67" hidden></div><div id="edge70"></div><div id="loss70" role="alert" hidden></div>
 <style>
 #det16,#impact16,#arc16{position:fixed;pointer-events:none;z-index:5;left:50%;font:bold 16px system-ui}
@@ -490,7 +493,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }))
   label.textContent='正在啟動機庫…'
   const code=document.createElement('script')
-  code.src='riverfront-894e778d397d.js'
+  code.src='riverfront-d4948adf1f0e.js'
   await new Promise((resolve,reject)=>{code.onload=resolve;code.onerror=reject;document.body.append(code)})
   document.getElementById('boot75').remove()
  }catch(e){
